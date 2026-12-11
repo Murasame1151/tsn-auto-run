@@ -141,25 +141,25 @@ PROVINCES = [
     {"province_id": 32, "province_name": "中小学列表"}, {"province_id": 10, "province_name": "测试"},
 ]
 
-GDUFE = {
-    "school_id": 184, "school_name": "广东财经大学", "schoolCode": "gdufe",
-    "school_url": "https://h.tsnkj.com/?school=gdufe", "lan_url": "http://a.sxstczx.com/",
-    "openId": "632e1a12397143e4a75b6b0f7d0684a7",
+MOCK_SCHOOL = {
+    "school_id": 100, "school_name": "示例大学", "schoolCode": "mock",
+    "school_url": "https://h.tsnkj.com/?school=mock", "lan_url": "http://127.0.0.1:18080/",
+    "openId": "00000000000000000000000000000000",
     "isOpenKeep": "1", "isOpenLive": "1", "isOpenEncry": "", "sysType": "2",
-    "isOpenSQZS": "1", "isOpenGGLBT": "1", "province_name": "广东省",
+    "isOpenSQZS": "1", "isOpenGGLBT": "1", "province_name": "演示系统",
     "openPhoneLogin": "0", "schoolType": "1", "insideNetwork": "0",
 }
 
-def load_gd():
-    p = os.path.join(LOGDIR, "schools_gd.json")
+def load_schools():
+    p = os.path.join(LOGDIR, "schools_mock.json")
     if os.path.exists(p):
         try:
             return json.load(open(p, encoding="utf-8"))
         except Exception:
             pass
-    return [GDUFE]
+    return [MOCK_SCHOOL]
 
-SCHOOLS = load_gd()
+SCHOOLS = load_schools()
 
 # --------------------------------------------------------------------------- 路由表
 def h_province(form, q):
@@ -171,8 +171,8 @@ def h_list_school(form, q):
         pid = int(pid)
     except (TypeError, ValueError):
         pid = None
-    rows = [s for s in SCHOOLS if s.get("province_name") == "广东省"] if pid == 11 else \
-           ([GDUFE] if pid is None else [])
+    rows = [s for s in SCHOOLS if s.get("province_name") == "演示系统"] if pid == 30 else \
+           ([MOCK_SCHOOL] if pid is None else [])
     return ok(rows)
 
 def _detail(s):
@@ -200,7 +200,7 @@ def h_get_school_info(form, q):
     sysType="2" → 客户端走老链路（个人版 LoginActivity + Lp2/a），
     否则走 v2 新链路。我们选 2（拦截器已 100% 逆向、签名可离线算）。"""
     d = {
-        "schName": "广东财经大学",
+        "schName": "示例大学",
         "sysType": "2",
         "isOpenLive": "1",
         "isOpenSQZS": "1",
@@ -209,20 +209,20 @@ def h_get_school_info(form, q):
         "openPhoneLogin": "0",
         "insideNetwork": "0",
         "insideNetworkMsg": "",
-        "schoolCode": "gdufe",
-        "lan_url": "http://a.sxstczx.com/",
+        "schoolCode": "mock",
+        "lan_url": "http://127.0.0.1:18080/",
         "isOpenKeep": "1",
         "isOpenEncry": "",
-        "openId": "632e1a12397143e4a75b6b0f7d0684a7",
-        "urlSite": "https://h.tsnkj.com/?school=gdufe",
+        "openId": "00000000000000000000000000000000",
+        "urlSite": "https://h.tsnkj.com/?school=mock",
         "oldToNewH5": "0",
         # 额外给列表/详情口径的字段，防 app 读任一种
-        "id": 184,
-        "schoolId": 184,
-        "school_id": 184,
-        "schoolName": "广东财经大学",
-        "school_name": "广东财经大学",
-        "province_name": "广东省",
+        "id": 100,
+        "schoolId": 100,
+        "school_id": 100,
+        "schoolName": "示例大学",
+        "school_name": "示例大学",
+        "province_name": "演示系统",
         "schoolType": "1",
     }
     return ok(d)
@@ -236,14 +236,14 @@ def h_school_by_id(form, q):
     for s in SCHOOLS:
         if s.get("school_id") == sid:
             return ok(_detail(s))
-    return ok(_detail(GDUFE))
+    return ok(_detail(MOCK_SCHOOL))
 
 def h_search_school(form, q):
     kw = (form.get("key") or form.get("keyword") or form.get("name") or "")
     if kw and isinstance(kw, str):
         rows = [s for s in SCHOOLS if kw in (s.get("school_name") or "")]
-        return ok(rows or [GDUFE])
-    return ok([GDUFE])
+        return ok(rows or [MOCK_SCHOOL])
+    return ok([MOCK_SCHOOL])
 
 MOCK_TOKEN = "MOCK-TOKEN-184"
 
@@ -479,7 +479,7 @@ def h_statistics(form, q):
     return ok({"sumDistance": 0, "sumCount": 0, "sumTime": 0, "validCount": 0})
 
 # --------------------------------------------------------------------------- 新链路（v2）
-# 域名面复核（见 20-域名面复核与v2链路.md）：跑步业务在**学校自家域名**（gdufe ⇒ http://a.sxstczx.com），
+# 域名面复核：跑步业务在**学校自家域名**（如 http://a.sxstczx.com 或 https://a.tsnkj.com），
 # 路径 exercise/…、信封 {"code":0,"data":…}、Bearer + AES/RSA 加密参数 —— 与老链路完全不重叠。
 V2_LOG = os.path.join(LOGDIR, "main_v2_records.jsonl")
 V2_SIGN_AUDIT = os.path.join(LOGDIR, "main_v2_sign_audit.jsonl")
@@ -643,7 +643,7 @@ def h_v2(path, merged, headers, raw_body):
                 pwd_ok = bool(V2.decrypt_password(merged["password"]))
             except Exception:                                # noqa: BLE001
                 pwd_ok = False
-        return {"access_token": "MOCK-V2-TOKEN-%s" % GDUFE["schoolCode"],
+        return {"access_token": "MOCK-V2-TOKEN-%s" % MOCK_SCHOOL["schoolCode"],
                 "refresh_token": "MOCK-V2-REFRESH",
                 "token_type": "bearer", "expires_in": 3600, "scope": "server",
                 "password_decoded_ok": pwd_ok}
@@ -947,8 +947,7 @@ def main():
     print("capture -> %s" % CAPTURE, flush=True)
     print("sign mode = %s   (audit -> %s)" % (SIGN_MODE, SIGN_LOG), flush=True)
     print("records -> %s  (loaded %d)" % (RECORDS_LOG, len(RECORDS)), flush=True)
-    print("schools loaded: %d (gdufe=%s)" % (
-        len(SCHOOLS), any(s.get("schoolCode") == "gdufe" for s in SCHOOLS)), flush=True)
+    print("schools loaded: %d" % len(SCHOOLS), flush=True)
 
     ts = []
     if not ARGS.no_http:

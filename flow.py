@@ -44,7 +44,7 @@ import envlib as E            # noqa: E402
 import device_profile as DP   # noqa: E402  （设备 / app 身份的唯一出处）
 
 DEFAULT_BASE = "http://127.0.0.1:18080"
-DEFAULT_SCHOOL = "gdufe"
+DEFAULT_SCHOOL = "snnu"
 DEFAULT_USER = "20210001"
 DEFAULT_PASS = "mock-pass"
 DEFAULT_DEVICE_ID = "route-studio-device"
@@ -1061,11 +1061,40 @@ def stage_login(*, chain="v1", base=DEFAULT_BASE, school_code=DEFAULT_SCHOOL,
                     st.add("识别最近一次跑步的区域", True, "区域 #%d" % (_ri + 1))
             except Exception as e:                           # noqa: BLE001
                 st.add("识别最近一次跑步的区域", False, _err_text(e))
+        # 若首次 getExerciseSetting 用默认坐标失败，但已从历史记录拿到本校围栏，
+        # 用本校围栏中心坐标重试一次 getExerciseSetting（兼容校验定位范围的学校）。
+        if not out.get("set_ok") and (bean or {}).get("geofence"):
+            _rings = bean.get("geofence") or []
+            _idx = out.get("recent_region")
+            _pick_ring = (_rings[_idx] if isinstance(_idx, int) and 0 <= _idx < len(_rings)
+                          else _rings[0])
+            _rc = _ring_centroid(_pick_ring)
+            if _rc:
+                try:
+                    _bean2 = c.setting(run_type, _rc[0], _rc[1])
+                    if _bean2 and _bean2.get("identify"):
+                        if not _bean2.get("geofence"):
+                            _bean2["geofence"] = _rings
+                        bean = _bean2
+                        tr = float(bean.get("totalRange") or 0)
+                        st.add("配置 getExerciseSetting（本校坐标重试）", True,
+                               "identify=%s；坐标 %.5f,%.5f；目标 %.2f km" % (
+                                   bean.get("identify"), _rc[0], _rc[1],
+                                   (tr / 1000.0 if tr > 100 else tr)))
+                        out["set_ok"] = True
+                        out["set_msg"] = ""
+                        out.pop("geofence_from", None)
+                except Exception as e:                       # noqa: BLE001
+                    st.add("配置 getExerciseSetting（本校坐标重试）", False, _err_text(e))
         # 顺手问一句「本人有没有已注册底片」—— 要扫脸的学校，这一步就该知道
         # （拿底片去打卡才过得了服务器的 1:1 比对；取不到就只剩「你自己传照片」或占位图）。
         _uid, _album = _probe_face_album(c, bean.get("identify"))
-        out["session"] = {"chain": "v2", "base": base, "token": c.token,
-                          "identify": bean.get("identify"), "setting": bean,
+        _eff_school = school_code or DEFAULT_SCHOOL
+        out["session"] = {"chain": "v2", "base": base, "school_code": _eff_school,
+                          "token": c.token, "identify": bean.get("identify"),
+                          "setting": bean, "recent_region": out.get("recent_region"),
+                          "set_ok": bool(out.get("set_ok")), "set_msg": out.get("set_msg") or "",
+                          "device": device, "app_version": app_version,
                           "bas_user_id": _uid}
         out["info"] = {"chain": "v2", "school_code": school_code, "username": username,
                        "identify": bean.get("identify"),
@@ -1122,8 +1151,10 @@ def stage_login(*, chain="v1", base=DEFAULT_BASE, school_code=DEFAULT_SCHOOL,
             st.add("配置 sportRecordSetting/getSetting", False, repr(e))
             cfg = {}
             identify = None
-        out["session"] = {"chain": "v1", "base": base, "token": token, "user_id": user_id,
-                          "identify": identify, "setting": cfg}
+        out["session"] = {"chain": "v1", "base": base, "school_code": school_code or DEFAULT_SCHOOL,
+                          "token": token, "user_id": user_id,
+                          "identify": identify, "setting": cfg,
+                          "set_ok": bool(identify), "device": device, "app_version": app_version}
         out["info"] = {"chain": "v1", "school_code": school_code, "username": username,
                        "school_name": school_name, "user_id": user_id, "identify": identify,
                        "total_km": cfg.get("totalRange") or cfg.get("totalKilometre"),

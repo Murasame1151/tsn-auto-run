@@ -6,8 +6,7 @@
 `18` 时代我们只劫持 `m.boxkj.com`（老链路 sysType=2，`/app/**` + `returnCode`）。
 但参考实现 `TiShiNengSdkPublic` 走的是**另一条链路**：
 
-  * Host   = 学校自己的 `cloudUrl`（gdufe ⇒ `http://a.sxstczx.com/`，
-             来自老链路 `getSchoolInfo` 返回的 `lan_url`）
+  * Host   = 学校自己的 `cloudUrl`（来自学校目录返回的 `lan_url`）
   * Path   = 相对路径（`exercise/exerciseSetting/2a36d143/getSetting` 等，见 ROUTES）
   * 信封   = `{"code":0,"data":...,"msg":...}`（**不是** returnCode）
   * 鉴权   = `Authorization: Bearer <token>` + 头 `sign`/`timestamp`

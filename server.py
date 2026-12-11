@@ -38,13 +38,6 @@ PROJ = os.path.dirname(TOOLS)
 STATIC = os.path.join(HERE, "static")
 ROUTES_DIR = os.environ.get("ROUTE_STUDIO_ROUTES") or os.path.join(HERE, "routes")
 
-# 版本（edition）：精简版 / 完整版**共用同一份源码**，靠可执行文件名区分 —— 名字里带 "full" 就是完整版。
-# 开发 / 自测可用 --edition 覆盖。前端按 /api/config 的 edition 决定显示哪些控件。
-def _detect_edition() -> str:
-    name = os.path.basename(sys.executable or (sys.argv[0] if sys.argv else "") or "").lower()
-    return "full" if "full" in name else "lite"
-
-EDITION = _detect_edition()
 sys.path.insert(0, HERE)
 sys.path.insert(0, TOOLS)
 
@@ -90,31 +83,24 @@ def _job_pub(job: dict) -> dict:
             "started_at": job.get("started_at"),
             "elapsed_ms": max(0, int(time.time() * 1000) - int(job.get("started_at") or 0)),
             "result": job.get("result"), "error": job.get("error")}
-# 默认中心：广东财经大学（见 15-精确标识符台账）。坐标按 OSM(WGS-84) 显示。
-DEFAULT_CENTER = {"lat": 23.1994, "lng": 113.2790, "name": "广东财经大学(三水校区) 附近"}
+# 默认中心：陕西师范大学（长安校区）。坐标按 OSM(WGS-84) 显示。
+DEFAULT_CENTER = {"lat": 34.1553, "lng": 108.8932, "name": "陕西师范大学(长安校区) 附近"}
+DEFAULT_SCHOOL = "snnu"
 
-# ============================ 广财定制版（gdfe）============================
-# 「广财阳光跑」：只选圈数 / 配速 / 性别，起点与道次随机、方向固定逆时针。
-# 起点 = 广州校区田径场（中心由本人合格记录反推），几何 = 标准 400 m 跑道。
-GDFE_CENTER = {"lat": 23.0937093, "lng": 113.3528926}
-GDFE_SCHOOL = "gdufe"
-GDFE_REAL_BASE_FALLBACK = "http://a.sxstczx.com/"
-# 真跑的账号 / 密码来源：**只在进程内现读**（不打印、不落盘、不进命令行）。
-# 文件形如两行：`<两字中文标签><账号>` / `<两字中文标签><密码>`（标签可有可无）。
-GDFE_CRED_FILE = (os.environ.get("GDFE_CRED_FILE")
-                  or os.path.join(os.path.expanduser("~"), "Desktop", "p.txt"))
-# 「记住账号密码」的本地保存位置（勾了「记住」才写；明文，仅本机；清点「忘记」或删本文件）。
-GDFE_CREDS_FILE = (os.environ.get("GDFE_CREDS_FILE")
-                   or os.path.join(os.path.expanduser("~"), ".gdfe_run_creds.json"))
+# ============================ 本机配置持久化（凭据 / 机型）============================
+DEFAULT_REAL_BASE_FALLBACK = "https://a.tsnkj.com/"
+# 「记住账号密码」的本地保存位置（勾了「记住」才写；明文，仅本机；取消勾选或删本文件即清除）。
+CREDS_FILE = (os.environ.get("TSN_CREDS_FILE")
+              or os.path.join(os.path.expanduser("~"), ".tsn_run_creds.json"))
 # 「选定机型」的本地保存位置（下拉选定后固定）。**与账号密码分开存**：清账号不影响机型。
-GDFE_DEVICE_FILE = (os.environ.get("GDFE_DEVICE_FILE")
-                    or os.path.join(os.path.expanduser("~"), ".gdfe_run_device.json"))
+DEVICE_FILE = (os.environ.get("TSN_DEVICE_FILE")
+               or os.path.join(os.path.expanduser("~"), ".tsn_run_device.json"))
 
 
-def _gdfe_creds_load() -> dict:
+def _creds_load() -> dict:
     """读回「记住的账号密码」；不存在 / 损坏则返回 {}。"""
     try:
-        with open(GDFE_CREDS_FILE, "r", encoding="utf-8") as f:
+        with open(CREDS_FILE, "r", encoding="utf-8") as f:
             d = json.load(f)
         return {"username": str(d.get("username") or ""),
                 "password": str(d.get("password") or "")}
@@ -122,29 +108,29 @@ def _gdfe_creds_load() -> dict:
         return {}
 
 
-def _gdfe_creds_save(username: str, password: str) -> None:
+def _creds_save(username: str, password: str) -> None:
     """保存账号密码到本机文件（明文，仅本机）。"""
     try:
-        with open(GDFE_CREDS_FILE, "w", encoding="utf-8") as f:
+        with open(CREDS_FILE, "w", encoding="utf-8") as f:
             json.dump({"username": username, "password": password}, f,
                       ensure_ascii=False, indent=2)
     except Exception:                                        # noqa: BLE001
         pass
 
 
-def _gdfe_creds_clear() -> None:
+def _creds_clear() -> None:
     """「忘记」：删掉本机保存的账号密码。"""
     try:
-        if os.path.isfile(GDFE_CREDS_FILE):
-            os.remove(GDFE_CREDS_FILE)
+        if os.path.isfile(CREDS_FILE):
+            os.remove(CREDS_FILE)
     except Exception:                                        # noqa: BLE001
         pass
 
 
 def _creds_payload() -> dict:
     """GET /api/creds 的响应：本机记住的账号密码（明文，仅本机）。"""
-    d = _gdfe_creds_load()
-    return {"ok": True, "saved": os.path.isfile(GDFE_CREDS_FILE),
+    d = _creds_load()
+    return {"ok": True, "saved": os.path.isfile(CREDS_FILE),
             "username": d.get("username") or "", "password": d.get("password") or ""}
 
 
@@ -152,20 +138,20 @@ def _creds_apply(body: dict) -> dict:
     """POST /api/creds：action=clear/forget/delete 删除；否则保存账号密码。"""
     b = body or {}
     if str(b.get("action") or "save").lower() in ("clear", "forget", "delete"):
-        _gdfe_creds_clear()
+        _creds_clear()
         return {"ok": True, "saved": False}
     u = str(b.get("username") or "")
     pw = b.get("password")
     pw = "" if pw is None else str(pw)
     if u or pw:
-        _gdfe_creds_save(u, pw)
-    return {"ok": True, "saved": os.path.isfile(GDFE_CREDS_FILE)}
+        _creds_save(u, pw)
+    return {"ok": True, "saved": os.path.isfile(CREDS_FILE)}
 
 
-def _gdfe_device_load() -> dict:
+def _device_load() -> dict:
     """读回「选定机型」四件套；不存在 / 损坏则返回 {}（调用方回落到默认档）。"""
     try:
-        with open(GDFE_DEVICE_FILE, "r", encoding="utf-8") as f:
+        with open(DEVICE_FILE, "r", encoding="utf-8") as f:
             d = json.load(f)
         return {k: str(d[k]) for k in ("brand", "model", "system", "version")
                 if d.get(k)}
@@ -173,10 +159,10 @@ def _gdfe_device_load() -> dict:
         return {}
 
 
-def _gdfe_device_save(dev: dict) -> None:
+def _device_save(dev: dict) -> None:
     """保存「选定机型」到本机文件（明文，仅本机）。"""
     try:
-        with open(GDFE_DEVICE_FILE, "w", encoding="utf-8") as f:
+        with open(DEVICE_FILE, "w", encoding="utf-8") as f:
             json.dump({k: str(dev[k]) for k in ("brand", "model", "system", "version")
                        if dev.get(k)}, f, ensure_ascii=False, indent=2)
     except Exception:                                        # noqa: BLE001
@@ -184,15 +170,15 @@ def _gdfe_device_save(dev: dict) -> None:
 
 
 # 用户「自行添加」的机型（目录里找不到时手填；下次下拉里仍能选到）。
-GDFE_CUSTOM_DEVICE_FILE = (os.environ.get("GDFE_CUSTOM_DEVICE_FILE")
-                           or os.path.join(os.path.expanduser("~"),
-                                           ".gdfe_run_custom_devices.json"))
+CUSTOM_DEVICE_FILE = (os.environ.get("TSN_CUSTOM_DEVICE_FILE")
+                      or os.path.join(os.path.expanduser("~"),
+                                      ".tsn_run_custom_devices.json"))
 
 
-def _gdfe_custom_load() -> list:
+def _custom_devices_load() -> list:
     """读回用户自加机型（列表）；不存在 / 损坏则返回 []。"""
     try:
-        with open(GDFE_CUSTOM_DEVICE_FILE, "r", encoding="utf-8") as f:
+        with open(CUSTOM_DEVICE_FILE, "r", encoding="utf-8") as f:
             d = json.load(f)
         out = []
         for it in (d if isinstance(d, list) else []):
@@ -205,20 +191,20 @@ def _gdfe_custom_load() -> list:
         return []
 
 
-def _gdfe_custom_save(items: list) -> None:
+def _custom_devices_save(items: list) -> None:
     """写入用户自加机型列表。"""
     try:
-        with open(GDFE_CUSTOM_DEVICE_FILE, "w", encoding="utf-8") as f:
+        with open(CUSTOM_DEVICE_FILE, "w", encoding="utf-8") as f:
             json.dump(items, f, ensure_ascii=False, indent=2)
     except Exception:                                        # noqa: BLE001
         pass
 
 
-def _gdfe_catalog_full() -> list:
+def _device_catalog_full() -> list:
     """目录（device_profile.CATALOG）+ 用户自加机型，合一份下拉用列表。"""
     cat = DP.catalog()
     have = {(d["brand"], d["model"]) for d in cat}
-    for cd in _gdfe_custom_load():
+    for cd in _custom_devices_load():
         if (cd["brand"], cd["model"]) in have:
             continue
         have.add((cd["brand"], cd["model"]))
@@ -233,64 +219,49 @@ def _gdfe_catalog_full() -> list:
 
 
 # 「默认机型」：用户勾选「设为默认」才写；下次打开优先用它（高于「上次选定」）。
-GDFE_DEFAULT_DEVICE_FILE = (os.environ.get("GDFE_DEFAULT_DEVICE_FILE")
-                            or os.path.join(os.path.expanduser("~"),
-                                            ".gdfe_run_default_device.json"))
+DEFAULT_DEVICE_FILE = (os.environ.get("TSN_DEFAULT_DEVICE_FILE")
+                       or os.path.join(os.path.expanduser("~"),
+                                       ".tsn_run_default_device.json"))
 
 
-def _gdfe_default_load() -> dict:
+def _default_device_load() -> dict:
     """读回「默认机型」四件套；不存在 / 损坏则返回 {}。"""
     try:
-        with open(GDFE_DEFAULT_DEVICE_FILE, "r", encoding="utf-8") as f:
+        with open(DEFAULT_DEVICE_FILE, "r", encoding="utf-8") as f:
             d = json.load(f)
         return {k: str(d[k]) for k in ("brand", "model", "system", "version") if d.get(k)}
     except Exception:                                        # noqa: BLE001
         return {}
 
 
-def _gdfe_default_save(dev: dict) -> None:
+def _default_device_save(dev: dict) -> None:
     """把当前机型记为「默认」。"""
     try:
-        with open(GDFE_DEFAULT_DEVICE_FILE, "w", encoding="utf-8") as f:
+        with open(DEFAULT_DEVICE_FILE, "w", encoding="utf-8") as f:
             json.dump({k: str(dev[k]) for k in ("brand", "model", "system", "version")
                        if dev.get(k)}, f, ensure_ascii=False, indent=2)
     except Exception:                                        # noqa: BLE001
         pass
 
 
-def _gdfe_default_clear() -> None:
-    """取消「默认机型」（回落到内置真机基线）。"""
+def _default_device_clear() -> None:
+    """取消「默认机型」（回落到内置基线）。"""
     try:
-        if os.path.isfile(GDFE_DEFAULT_DEVICE_FILE):
-            os.remove(GDFE_DEFAULT_DEVICE_FILE)
+        if os.path.isfile(DEFAULT_DEVICE_FILE):
+            os.remove(DEFAULT_DEVICE_FILE)
     except Exception:                                        # noqa: BLE001
         pass
 
 
-
-def _gdfe_cred():
-    """现读账号 / 密码。返回 (user, pwd)；**绝不写回前端 / 日志 / 命令行**。"""
-    import re as _re
-    with open(GDFE_CRED_FILE, "r", encoding="utf-8") as f:
-        raw = f.read()
-    vals = []
-    for ln in raw.splitlines():
-        v = _re.sub(r"^[^\x00-\x7f]+", "", ln).strip()   # 去掉行首的中文标签
-        if v:
-            vals.append(v)
-    if len(vals) < 2:
-        raise RuntimeError("凭据文件需要两行：账号 / 密码")
-    return vals[0], vals[1]
-
-
-def _gdfe_real_base() -> str:
-    """真服地址：取包内 schools.json 里 gdufe 的 lanUrl（离线可用）。"""
+def _school_real_base(school_code: str = None) -> str:
+    """真服地址：取包内 schools.json 里对应 school_code 的 lanUrl（离线可用）。"""
+    code = str(school_code or DEFAULT_SCHOOL).strip().lower()
     for s in (_school_snapshot().get("schools") or []):
-        if str(s.get("code") or "").lower() == GDFE_SCHOOL:
+        if str(s.get("code") or "").lower() == code:
             b = str(s.get("lanUrl") or s.get("url") or "").strip()
             if b:
                 return b
-    return GDFE_REAL_BASE_FALLBACK
+    return DEFAULT_REAL_BASE_FALLBACK
 
 
 _RUN_TYPE_NAME = {0: "自由跑", 1: "阳光跑", 2: "晨跑"}
@@ -311,8 +282,8 @@ def _num(v, d=0.0) -> float:
         return d
 
 
-def _gdfe_login(body: dict) -> dict:
-    """「广财阳光跑」第一步：登录 + 拉设置。
+def _v2_login(body: dict) -> dict:
+    """v2 链路登录 + 拉设置（供 /api/history、/api/today 无 session 时回落登录）。
 
     `server='real'`（默认）连学校真服，账号密码用页面传的（缺失则回落到本机「记住的」）；
     `server='mock'` 只打本仓 mock —— **绝不连真服**。密码不进日志。
@@ -322,13 +293,14 @@ def _gdfe_login(body: dict) -> dict:
     except Exception as e:                                   # noqa: BLE001
         return {"ok": False, "error": "flow 未加载: %r" % e}
     server = str(body.get("server") or "real").lower()
+    school_code = str(body.get("school_code") or DEFAULT_SCHOOL).strip() or DEFAULT_SCHOOL
     mock_base = (ARGS.mock_base if ARGS else None) or "http://127.0.0.1:18080"
     if server == "real":
-        base = str(body.get("base") or "").strip() or _gdfe_real_base()
+        base = str(body.get("base") or "").strip() or _school_real_base(school_code)
         username = str(body.get("username") or "").strip()
         password = body.get("password")
         if not username or password is None or password == "":
-            saved = _gdfe_creds_load()          # 页面没给 → 用本机「记住的」
+            saved = _creds_load()               # 页面没给 → 用本机「记住的」
             username = username or saved.get("username") or ""
             if password is None or password == "":
                 password = saved.get("password") or ""
@@ -340,7 +312,7 @@ def _gdfe_login(body: dict) -> dict:
         username = str(body.get("username") or "20210001")
         password = body.get("password") or "mock-pass"
     try:
-        r = F.stage_login(chain="v2", base=base, school_code=GDFE_SCHOOL,
+        r = F.stage_login(chain="v2", base=base, school_code=school_code,
                           username=username, password=password,
                           run_type=int(body.get("run_type", 1)),
                           device=body.get("device"), app_version=body.get("app_version"))
@@ -353,6 +325,7 @@ def _gdfe_login(body: dict) -> dict:
         sid = uuid.uuid4().hex[:12]
         sess["chain"] = "v2"
         sess["base"] = base
+        sess["school_code"] = school_code
         _SESS[sid] = sess
         r["sid"] = sid
     r["base"] = base
@@ -453,23 +426,26 @@ SCHOOL_SNAP_TTL_S = 60            # 回落快照只缓存 1 分钟，免得一�
 SCHOOL_SNAPSHOT = os.path.join(STATIC, "schools.json")
 SCHOOL_DIR_BASE = "https://m.boxkj.com"
 SCHOOL_TIMEOUT_S = 4.0
-DEFAULT_PROVINCE_ID = 11          # 广东省
+DEFAULT_PROVINCE_ID = 1           # 陕西省
 
 
 def _school_snapshot() -> dict:
+    p = os.path.join(STATIC, "schools.json")
+    if not os.path.isfile(p):
+        p = SCHOOL_SNAPSHOT
     try:
-        with open(SCHOOL_SNAPSHOT, "r", encoding="utf-8") as f:
+        with open(p, "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception:                                          # noqa: BLE001
         return {"provinces": [], "schools": []}
 
 
-def _dir_call(base: str, path: str, form: dict):
+def _dir_call(base: str, path: str, form: dict, timeout: float = None):
     body = urllib.parse.urlencode(form).encode("utf-8")
     req = urllib.request.Request(base.rstrip("/") + path, data=body, method="POST")
     req.add_header("Content-Type", "application/x-www-form-urlencoded")
     req.add_header("User-Agent", "okhttp/3.12.0")
-    with urllib.request.urlopen(req, timeout=SCHOOL_TIMEOUT_S) as r:
+    with urllib.request.urlopen(req, timeout=(timeout or SCHOOL_TIMEOUT_S)) as r:
         return json.loads(r.read().decode("utf-8", "replace"))
 
 
@@ -535,12 +511,24 @@ def _schools(province_id=None, refresh=False, remote=False) -> dict:
             cand.append(merged[s["code"]])
     used = ["snapshot"] if merged else []
 
+    # 快照已覆盖全部 28 个省份：首屏立刻返回快照（0 ms，不阻塞在外网/离线端口上），
+    # 后台异步向 m.boxkj.com 增量补全并写进缓存；仅当快照缺该省或显式 refresh/remote 时才同步请求。
+    if not refresh and not remote and provinces and merged:
+        snap_rows = sorted(merged.values(), key=lambda x: x.get("name") or "")
+        snap_data = {"ok": True, "source": "snapshot", "provinceId": pid,
+                     "provinces": provinces, "schools": snap_rows}
+        _SCHOOL_CACHE[ck] = (now, snap_data, SCHOOL_SNAP_TTL_S)
+        threading.Thread(target=_schools, kwargs={"province_id": pid, "refresh": True, "remote": False},
+                         daemon=True).start()
+        return snap_data
+
     mock_base = (ARGS.mock_base if ARGS else None) or "http://127.0.0.1:18080"
-    tries = [(SCHOOL_DIR_BASE, "live")] if remote else [(mock_base, "mock"), (SCHOOL_DIR_BASE, "live")]
-    for base, tag in tries:
+    tries = [(SCHOOL_DIR_BASE, "live", SCHOOL_TIMEOUT_S)] if remote else [
+        (mock_base, "mock", 1.0), (SCHOOL_DIR_BASE, "live", SCHOOL_TIMEOUT_S)]
+    for base, tag, tmo in tries:
         try:
-            pv = _dir_call(base, "/app/province/findAllProvince", {}).get("data") or []
-            rows = _dir_call(base, "/app/sch/listSchoolByProvinceId", {"provinceId": pid}).get("data") or []
+            pv = _dir_call(base, "/app/province/findAllProvince", {}, timeout=tmo).get("data") or []
+            rows = _dir_call(base, "/app/sch/listSchoolByProvinceId", {"provinceId": pid}, timeout=tmo).get("data") or []
         except Exception:                                       # noqa: BLE001
             continue
         if pv:
@@ -634,25 +622,16 @@ class H(BaseHTTPRequestHandler):
         p = u.path
         if p in ("/", "/index.html"):
             return self._file(os.path.join(STATIC, "index.html"))
-        if p in ("/gdfe", "/gdfe.html"):
-            return self._file(os.path.join(STATIC, "gdfe.html"))
-        if p == "/api/gdfe/info":
-            return self._json({"ok": True, "school": GDFE_SCHOOL, "center": GDFE_CENTER,
-                               "real_base": _gdfe_real_base(),
-                               "cred_file": GDFE_CRED_FILE,
-                               "cred_ready": os.path.isfile(GDFE_CRED_FILE),
-                               "creds_file": GDFE_CREDS_FILE,
-                               "creds_saved": os.path.isfile(GDFE_CREDS_FILE)})
-        if p in ("/api/gdfe/creds", "/api/creds"):
+        if p == "/api/creds":
             return self._json(_creds_payload())
-        if p == "/api/gdfe/devices":
+        if p == "/api/devices":
             # 机型目录（唯一出处 device_profile.CATALOG）+ 用户自加机型 + 「默认机型」 + 本机选定值。
-            dflt = _gdfe_default_load()
-            return self._json({"ok": True, "catalog": _gdfe_catalog_full(),
+            dflt = _default_device_load()
+            return self._json({"ok": True, "catalog": _device_catalog_full(),
                                "default": dflt or {k: DP.DEFAULT_DEVICE[k]
                                                     for k in ("brand", "model", "system", "version")},
                                "default_saved": bool(dflt),
-                               "selected": _gdfe_device_load()})
+                               "selected": _device_load()})
         if p.startswith("/static/"):
             name = os.path.basename(p)
             ctype = "text/plain; charset=utf-8"
@@ -663,12 +642,11 @@ class H(BaseHTTPRequestHandler):
             return self._file(os.path.join(STATIC, name), ctype)
         if p == "/api/config":
             return self._json({
-                "edition": EDITION,
                 "center": DEFAULT_CENTER,
                 "flow": {
                     "chain": "v2",
                     "base": ((ARGS.mock_base if ARGS else None) or "http://127.0.0.1:18080"),
-                    "school_code": "gdufe",
+                    "school_code": DEFAULT_SCHOOL,
                     "username": "20210001",
                 },
                 "crs": {"default": "gcj02",
@@ -680,9 +658,7 @@ class H(BaseHTTPRequestHandler):
                     "coord_jitter_deg": 0.0,
                     "gps_noise_m": T.GPS_NOISE_M, "pace_swing": 1.0, "dup_p": T.DUP_P,
                     "sex": "male", "pause_count": 0,
-                    # 默认设备档 = **真机 iPhone**（唯一出处 `device_profile.py`）：真机基线
-                    # brand=iPhone / model=iPhone 14 Pro Max / system=iOS /
-                    # version=26.6.1 / appVersion=3.6.814（只读拉回本人合格记录坐实）。
+                    # 默认设备档（唯一出处 `device_profile.py`）
                     "device": {k: DP.DEFAULT_DEVICE[k]
                                for k in ("brand", "model", "system", "version")},
                     "app_version": DP.DEFAULT_APP_VERSION,
@@ -693,7 +669,7 @@ class H(BaseHTTPRequestHandler):
             os.makedirs(ROUTES_DIR, exist_ok=True)
             items = []
             for fn in sorted(os.listdir(ROUTES_DIR)):
-                if fn.endswith(".json"):
+                if fn.endswith(".json") and not fn.startswith("_"):
                     try:
                         with open(os.path.join(ROUTES_DIR, fn), "r", encoding="utf-8") as f:
                             d = json.load(f)
@@ -702,9 +678,9 @@ class H(BaseHTTPRequestHandler):
                                       "saved_at": int(d.get("saved_at") or 0)})
                     except Exception:
                         continue
-            # 最新在前：前端「选择轨迹」默认取第一条（简单模式没有下拉，默认就是最新那条）
+            # 最新在前：前端「选择轨迹」优先选默认轨迹，否则取最新一条
             items.sort(key=lambda x: (x["saved_at"], x["id"]), reverse=True)
-            return self._json({"routes": items})
+            return self._json({"routes": items, "default": self._get_default_route()})
         if p == "/api/routes/load":
             q = urllib.parse.parse_qs(u.query)
             rid = (q.get("id") or [""])[0]
@@ -757,27 +733,30 @@ class H(BaseHTTPRequestHandler):
                 return self._json(self._submit(self._body()))
             if p == "/api/routes/save":
                 return self._json(self._save(self._body()))
+            if p == "/api/routes/default":
+                b = self._body()
+                rid = str(b.get("id") or "").strip()
+                self._set_default_route(rid)
+                return self._json({"ok": True, "default": self._get_default_route()})
             if p == "/api/routes/import":
                 return self._json(self._import(self._body()))
             if p == "/api/flow/run":
                 return self._json(self._flow(self._body()))
             if p == "/api/stage/login":
                 return self._json(self._stage_login(self._body()))
-            if p == "/api/gdfe/login":
-                return self._json(_gdfe_login(self._body()))
-            if p == "/api/gdfe/history":
-                return self._json(self._gdfe_history(self._body()))
+            if p == "/api/history":
+                return self._json(self._history(self._body()))
             if p == "/api/today":
-                return self._json(self._gdfe_today(self._body()))
-            if p in ("/api/gdfe/creds", "/api/creds"):
+                return self._json(self._today(self._body()))
+            if p == "/api/creds":
                 return self._json(_creds_apply(self._body()))
-            if p == "/api/gdfe/device":
+            if p == "/api/device":
                 # 保存「选定机型」（下拉选中后固定）；action=clear/reset 则删掉回默认档。
                 b = self._body()
                 if str(b.get("action") or "save").lower() in ("clear", "reset", "default"):
                     try:
-                        if os.path.isfile(GDFE_DEVICE_FILE):
-                            os.remove(GDFE_DEVICE_FILE)
+                        if os.path.isfile(DEVICE_FILE):
+                            os.remove(DEVICE_FILE)
                     except Exception:                        # noqa: BLE001
                         pass
                     return self._json({"ok": True, "saved": False})
@@ -787,21 +766,21 @@ class H(BaseHTTPRequestHandler):
                 if pick is None:
                     pick = dict(dev)
                     if pick.get("brand") and pick.get("model"):
-                        items = [x for x in _gdfe_custom_load()
+                        items = [x for x in _custom_devices_load()
                                  if not (x["brand"] == pick["brand"] and x["model"] == pick["model"])]
                         items.append({"brand": pick["brand"], "model": pick["model"],
                                       "system": pick.get("system") or "Android",
                                       "version": pick.get("version") or "",
                                       "name": str(b.get("name") or "")})
-                        _gdfe_custom_save(items)
-                _gdfe_device_save(pick)
+                        _custom_devices_save(items)
+                _device_save(pick)
                 if "set_default" in b:                       # 勾选/取消「设为默认机型」
                     if b.get("set_default"):
-                        _gdfe_default_save(pick)
+                        _default_device_save(pick)
                     else:
-                        _gdfe_default_clear()
-                dflt = _gdfe_default_load()
-                return self._json({"ok": True, "saved": os.path.isfile(GDFE_DEVICE_FILE),
+                        _default_device_clear()
+                dflt = _default_device_load()
+                return self._json({"ok": True, "saved": os.path.isfile(DEVICE_FILE),
                                    "device": {k: pick.get(k) for k in
                                               ("brand", "model", "system", "version")},
                                    "default": dflt or {k: DP.DEFAULT_DEVICE[k]
@@ -840,7 +819,7 @@ class H(BaseHTTPRequestHandler):
             hist = []
             if os.path.isdir(ROUTES_DIR):
                 for fn in sorted(os.listdir(ROUTES_DIR)):
-                    if not fn.endswith(".json"):
+                    if not fn.endswith(".json") or fn.startswith("_"):
                         continue
                     try:
                         with open(os.path.join(ROUTES_DIR, fn), "r", encoding="utf-8") as f:
@@ -885,7 +864,7 @@ class H(BaseHTTPRequestHandler):
             r = F.run_flow(
                 chain=body.get("chain") or "v2",
                 base=(body.get("base") or default_base),
-                school_code=body.get("school_code") or "gdufe",
+                school_code=body.get("school_code") or DEFAULT_SCHOOL,
                 username=body.get("username") or "20210001",
                 password=(body.get("password") if body.get("password") is not None else "mock-pass"),
                 params=params, gen=body.get("gen"),
@@ -903,11 +882,11 @@ class H(BaseHTTPRequestHandler):
         return r
 
     # ------------------------------------------------------------------ 分步（向导：一环扣一环）
-    def _gdfe_history(self, body: dict) -> dict:
+    def _history(self, body: dict) -> dict:
         """「查询历史」：读回本账号的历史跑步记录。**只读**，不生成、不上传、不写记录。
 
         优先用当前会话（`sid`）的 token；没有就先现登录一次（真服需账号密码，页面已给或
-        本机「记住的」）。只走 v2 链路（广财真服就是 v2）。
+        本机「记住的」）。只走 v2 链路。
         """
         try:
             import v2client as V2C
@@ -915,27 +894,32 @@ class H(BaseHTTPRequestHandler):
             return {"ok": False, "error": "v2client 未加载: %r" % e}
         server = str(body.get("server") or "real").lower()
         sess = _SESS.get(body.get("sid") or "") or {}
+        school_code = str(body.get("school_code") or sess.get("school_code") or DEFAULT_SCHOOL).strip() or DEFAULT_SCHOOL
         base = str(body.get("base") or sess.get("base") or "").strip()
         if not base:
-            base = (_gdfe_real_base() if server == "real"
+            base = (_school_real_base(school_code) if server == "real"
                     else (ARGS.mock_base if ARGS else "http://127.0.0.1:18080"))
         token = body.get("token") or sess.get("token")
+        device = body.get("device") or sess.get("device")
+        app_version = body.get("app_version") or sess.get("app_version")
         if not token:
-            lg = _gdfe_login({"server": server, "base": base,
-                              "username": body.get("username"),
-                              "password": body.get("password"),
-                              "device": body.get("device"),
-                              "app_version": body.get("app_version"),
-                              "run_type": int(body.get("run_type", 1))})
+            lg = _v2_login({"server": server, "base": base,
+                            "school_code": school_code,
+                            "username": body.get("username"),
+                            "password": body.get("password"),
+                            "device": device,
+                            "app_version": app_version,
+                            "run_type": int(body.get("run_type", 1))})
             if not lg.get("ok"):
                 return {"ok": False, "needLogin": True,
                         "error": lg.get("error") or "登录失败，无法查询"}
             sess = _SESS.get(lg.get("sid") or "") or {}
             token = sess.get("token")
             base = lg.get("base") or base
+            school_code = sess.get("school_code") or school_code
         try:
-            c = V2C.V2Client(base, school_code=GDFE_SCHOOL, token=token,
-                             device=body.get("device"), app_version=body.get("app_version"))
+            c = V2C.V2Client(base, school_code=school_code, token=token,
+                             device=device, app_version=app_version)
             raw = c.list_records(status=int(body.get("status", 1)),
                                  date=str(body.get("date") or ""),
                                  page=int(body.get("page", 1)))
@@ -965,7 +949,56 @@ class H(BaseHTTPRequestHandler):
                 "isShowFreedom": meta.get("isShowFreedom")}
 
 
-    def _gdfe_today(self, body: dict) -> dict:
+    @staticmethod
+    def _ring_centroid(ring):
+        xs, ys = [], []
+        for p in (ring or []):
+            if not isinstance(p, dict):
+                continue
+            try:
+                xs.append(float(p.get("lng", p.get("longitude", p.get("o")))))
+                ys.append(float(p.get("lat", p.get("latitude", p.get("a")))))
+            except Exception:                                    # noqa: BLE001
+                continue
+        return (sum(xs) / len(xs), sum(ys) / len(ys)) if xs else None
+
+    @classmethod
+    def _coords_from_setting(cls, setting, recent_region=None):
+        if not isinstance(setting, dict):
+            return (None, None)
+        rings = setting.get("geofence") or []
+        if isinstance(rings, list) and rings:
+            idx = recent_region if (isinstance(recent_region, int) and 0 <= recent_region < len(rings)) else 0
+            c = cls._ring_centroid(rings[idx]) or cls._ring_centroid(rings[0])
+            if c:
+                return c
+        track = setting.get("gitudeLatitude") or setting.get("pointList") or []
+        if isinstance(track, list) and track:
+            c = cls._ring_centroid(track)
+            if c:
+                return c
+        return (None, None)
+
+    @staticmethod
+    def _clean_setting_err(e: Exception):
+        _m = (str(e) if getattr(e, "payload", None) is not None else repr(e))
+        # 去掉「v2 999: HTTP 999 」这层前缀，只留服务器原话（给页面当提示更干净）。
+        _mm = re.match(r"^v2\s*\d+\s*:\s*HTTP\s*\d+\s*(.*)$", _m)
+        _clean = (_mm.group(1).strip() if _mm else _m)
+        _http = getattr(e, "code", None)
+        _p = getattr(e, "payload", None)
+        if isinstance(_p, (dict, list)):
+            try:
+                _raw = json.dumps(_p, ensure_ascii=False)[:400]
+            except Exception:                                    # noqa: BLE001
+                _raw = repr(_p)[:400]
+        elif _p is not None:
+            _raw = str(_p)[:400]
+        else:
+            _raw = ""
+        return _clean, _http, _raw
+
+    def _today(self, body: dict) -> dict:
         """登录后自动检测：**今天还能不能跑**（只读；不生成 / 不上传 / 不写记录）。
 
         判据（由强到弱）：
@@ -981,46 +1014,71 @@ class H(BaseHTTPRequestHandler):
             return {"ok": False, "error": "v2client 未加载: %r" % e}
         server = str(body.get("server") or "real").lower()
         sess = _SESS.get(body.get("sid") or "") or {}
+        chain = str(body.get("chain") or sess.get("chain") or "v2").lower()
+        school_code = str(body.get("school_code") or sess.get("school_code") or DEFAULT_SCHOOL).strip() or DEFAULT_SCHOOL
         base = str(body.get("base") or sess.get("base") or "").strip()
         if not base:
-            base = (_gdfe_real_base() if server == "real"
+            base = (_school_real_base(school_code) if server == "real"
                     else (ARGS.mock_base if ARGS else "http://127.0.0.1:18080"))
+        run_type = int(body.get("run_type", 1))
+        device = body.get("device") or sess.get("device")
+        app_version = body.get("app_version") or sess.get("app_version")
+        if chain == "v1":
+            set_ok = bool(sess.get("identify") or sess.get("set_ok"))
+            return {"ok": True, "base": base, "server": server, "chain": "v1",
+                    "school_code": school_code, "run_type": run_type,
+                    "run_type_name": _RUN_TYPE_NAME.get(run_type, str(run_type)),
+                    "set_ok": set_ok, "set_msg": "" if set_ok else "老链路未获取到跑步配置",
+                    "canRun": set_ok,
+                    "verdict": "可以跑" if set_ok else "现在跑不了",
+                    "reason": ("服务器已开放「%s」" % _RUN_TYPE_NAME.get(run_type, str(run_type))
+                               if set_ok else "老链路未获取到跑步配置")}
         token = body.get("token") or sess.get("token")
         if not token:
-            lg = _gdfe_login({"server": server, "base": base,
-                              "username": body.get("username"),
-                              "password": body.get("password"),
-                              "device": body.get("device"),
-                              "app_version": body.get("app_version"),
-                              "run_type": int(body.get("run_type", 1))})
+            lg = _v2_login({"server": server, "base": base,
+                            "school_code": school_code,
+                            "username": body.get("username"),
+                            "password": body.get("password"),
+                            "device": device,
+                            "app_version": app_version,
+                            "run_type": run_type})
             if not lg.get("ok"):
                 return {"ok": False, "needLogin": True,
                         "error": lg.get("error") or "登录失败"}
             sess = _SESS.get(lg.get("sid") or "") or {}
             token = sess.get("token")
             base = lg.get("base") or base
-        run_type = int(body.get("run_type", 1))
+            school_code = sess.get("school_code") or school_code
         try:
-            c = V2C.V2Client(base, school_code=GDFE_SCHOOL, token=token,
-                             device=body.get("device"), app_version=body.get("app_version"))
+            c = V2C.V2Client(base, school_code=school_code, token=token,
+                             device=device, app_version=app_version)
         except Exception as e:                                   # noqa: BLE001
             return {"ok": False, "error": repr(e)}
-        out = {"ok": True, "base": base, "server": server, "run_type": run_type,
+        out = {"ok": True, "base": base, "server": server, "chain": chain,
+               "school_code": school_code, "run_type": run_type,
                "run_type_name": _RUN_TYPE_NAME.get(run_type, str(run_type))}
+        # 优先使用本校围栏中心坐标（避免跨区默认坐标触发服务端定位校验）
+        lng, lat = body.get("longitude"), body.get("latitude")
+        if lng is None or lat is None:
+            lng, lat = self._coords_from_setting(sess.get("setting"), sess.get("recent_region"))
+        if lng is not None and lat is not None:
+            out["coords"] = [round(float(lng), 6), round(float(lat), 6)]
         # ① 服务器权威：这条现在能不能跑
         try:
-            c.setting(run_type)
+            bean = c.setting(run_type, lng, lat)
             out["set_ok"] = True
             out["set_msg"] = ""
+            if isinstance(sess, dict) and isinstance(bean, dict) and bean.get("identify"):
+                sess["setting"] = bean
+                sess["identify"] = bean.get("identify")
+                sess["set_ok"] = True
         except Exception as e:                                   # noqa: BLE001
             out["set_ok"] = False
-            _m = (str(e) if getattr(e, "payload", None) is not None else repr(e))
-            # 去掉「v2 999: HTTP 999 」这层前缀，只留服务器原话（给页面当提示更干净）。
-            _mm = re.match(r"^v2\s*\d+\s*:\s*HTTP\s*\d+\s*(.*)$", _m)
-            out["set_msg"] = (_mm.group(1).strip() if _mm else _m)
+            out["set_msg"], out["set_http"], out["set_raw"] = self._clean_setting_err(e)
         # ② 今天的记录
         today = time.strftime("%Y-%m-%d")
         out["today"] = {"date": today, "count": 0, "km": 0.0, "records": []}
+        recs = []
         try:
             raw = c.list_records(status=1, date="", page=1)
             recs = (raw.get("records") if isinstance(raw, dict) else raw) or []
@@ -1041,6 +1099,32 @@ class H(BaseHTTPRequestHandler):
                                          "remark": r.get("remark")} for r in todays]}
         except Exception as e:                                   # noqa: BLE001
             out["recent_err"] = repr(e)
+        # ①.5 若首次未带本校坐标且 setting 失败，尝试从最近一条历史记录抠出本校围栏/轨迹坐标再试一次
+        if not out.get("set_ok") and (lng is None or lat is None) and recs:
+            for r0 in recs[:3]:
+                rid = (r0 or {}).get("id") if isinstance(r0, dict) else None
+                if not rid:
+                    continue
+                try:
+                    dd = c.get_record(rid) or {}
+                    lng2, lat2 = self._coords_from_setting(dd)
+                    if lng2 is not None and lat2 is not None:
+                        out["coords"] = [round(float(lng2), 6), round(float(lat2), 6)]
+                        bean2 = c.setting(run_type, lng2, lat2)
+                        out["set_ok"] = True
+                        out["set_msg"] = ""
+                        out.pop("set_http", None)
+                        out.pop("set_raw", None)
+                        if isinstance(sess, dict) and isinstance(bean2, dict) and bean2.get("identify"):
+                            if not bean2.get("geofence") and dd.get("geofence"):
+                                bean2["geofence"] = dd["geofence"]
+                            sess["setting"] = bean2
+                            sess["identify"] = bean2.get("identify")
+                            sess["set_ok"] = True
+                        break
+                except Exception as e2:                          # noqa: BLE001
+                    out["set_msg"], out["set_http"], out["set_raw"] = self._clean_setting_err(e2)
+                    break
         # ③ 剩余次数
         try:
             out["balance"] = c.get_feedback_balance()
@@ -1083,7 +1167,7 @@ class H(BaseHTTPRequestHandler):
         base = body.get("base") or (ARGS.mock_base if ARGS else "http://127.0.0.1:18080")
         try:
             r = F.stage_login(chain=chain, base=base,
-                              school_code=body.get("school_code") or "gdufe",
+                              school_code=body.get("school_code") or DEFAULT_SCHOOL,
                               username=body.get("username") or "20210001",
                               password=(body.get("password") if body.get("password") is not None
                                         else "mock-pass"),
@@ -1100,6 +1184,11 @@ class H(BaseHTTPRequestHandler):
             sid = uuid.uuid4().hex[:12]
             sess["chain"] = chain
             sess["base"] = base
+            sess["school_code"] = body.get("school_code") or sess.get("school_code") or DEFAULT_SCHOOL
+            if body.get("device"):
+                sess["device"] = body.get("device")
+            if body.get("app_version"):
+                sess["app_version"] = body.get("app_version")
             _SESS[sid] = sess
             r["sid"] = sid
             r["base"] = base
@@ -1109,7 +1198,7 @@ class H(BaseHTTPRequestHandler):
         """**第三步：开跑**。开跑时刻 → 生成 → 人脸 → 上传 → 读回 → 汇总。
 
         带 `sid`（第一步登录过）就复用 token / identify / setting，不重复登录。
-        `realtime=true`（简单模式默认）＝**按计划的真实用时跑一遍**：人脸到点发、跑到
+        `realtime=true`（默认）＝**按计划的真实用时跑一遍**：人脸到点发、跑到
         计划结束时刻才上传。这种长任务不能占着 HTTP 请求，所以立刻回一个 `job`，
         前端轮询 `/api/stage/run/status?id=…` 看回执与已跑位置；`/api/stage/run/cancel` 中止
         （`mode=stop` = 停在当前这一刻并按**已跑的那一段**上传，`mode=abort`/缺省 = 什么都不传）。
@@ -1129,7 +1218,7 @@ class H(BaseHTTPRequestHandler):
                   faces=bool(body.get("faces", True)),
                   run_type=int(body.get("run_type", 1)),
                   face_image_b64=body.get("face_image_b64"),
-                  school_code=body.get("school_code") or "gdufe",
+                  school_code=body.get("school_code") or sess.get("school_code") or DEFAULT_SCHOOL,
                   username=body.get("username") or "20210001",
                   password=(body.get("password") if body.get("password") is not None
                             else "mock-pass"),
@@ -1235,7 +1324,7 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:                                   # noqa: BLE001
             return {"ok": False, "chain": "v2", "error": "v2client 未加载: %r" % e}
         _sub = gen.get("submit") or {}
-        c = V2C.V2Client(base, school_code=body.get("school_code") or "gdufe",
+        c = V2C.V2Client(base, school_code=body.get("school_code") or DEFAULT_SCHOOL,
                          raw_device_id=body.get("device_id") or "route-studio-device",
                          token=body.get("token"),
                          device=DP.device_of(_sub) or body.get("device"),
@@ -1255,17 +1344,59 @@ class H(BaseHTTPRequestHandler):
         return {"ok": True, "chain": "v2", "base": base, "recordId": rid,
                 "setting": bean, "response": data, "trace": c.trace}
 
+    @staticmethod
+    def _default_route_file() -> str:
+        return os.path.join(ROUTES_DIR, "_default.json")
+
+    @classmethod
+    def _get_default_route(cls) -> str:
+        try:
+            with open(cls._default_route_file(), "r", encoding="utf-8") as f:
+                d = json.load(f)
+            rid = str(d.get("id") or "").strip()
+            if rid and os.path.isfile(os.path.join(ROUTES_DIR, "%s.json" % os.path.basename(rid))):
+                return rid
+        except Exception:                                        # noqa: BLE001
+            pass
+        return ""
+
+    @classmethod
+    def _set_default_route(cls, rid: str) -> None:
+        os.makedirs(ROUTES_DIR, exist_ok=True)
+        fp = cls._default_route_file()
+        rid = os.path.basename(str(rid or "").strip())
+        if not rid:
+            try:
+                if os.path.isfile(fp):
+                    os.remove(fp)
+            except Exception:                                    # noqa: BLE001
+                pass
+            return
+        try:
+            with open(fp, "w", encoding="utf-8") as f:
+                json.dump({"id": rid, "updated_at": int(time.time())}, f, ensure_ascii=False, indent=1)
+        except Exception:                                        # noqa: BLE001
+            pass
+
     def _save(self, body: dict) -> dict:
         os.makedirs(ROUTES_DIR, exist_ok=True)
         name = str(body.get("name") or ("route-%d" % int(time.time()))).strip()
         rid = "".join(c if (c.isalnum() or c in "-_") else "_" for c in name)[:60] or "route"
         fp = os.path.join(ROUTES_DIR, "%s.json" % rid)
+        rec = {"name": name, "id": rid, "points": body.get("points") or [],
+               "points_crs": "wgs84",          # 存盘的点**一律**内部 WGS-84（与 params.crs 的「导出/交换口径」分开，免得标错帧）
+               "params": body.get("params") or {},
+               "saved_at": int(time.time())}
+        if isinstance(body.get("view"), dict):
+            rec["view"] = body["view"]
+        if body.get("fence_idx") is not None:
+            rec["fence_idx"] = body.get("fence_idx")
         with open(fp, "w", encoding="utf-8") as f:
-            json.dump({"name": name, "id": rid, "points": body.get("points") or [],
-                       "points_crs": "wgs84",          # 存盘的点**一律**内部 WGS-84（与 params.crs 的「导出/交换口径」分开，免得标错帧）
-                       "params": body.get("params") or {},
-                       "saved_at": int(time.time())}, f, ensure_ascii=False, indent=1)
-        return {"ok": True, "id": rid, "file": os.path.relpath(fp, PROJ)}
+            json.dump(rec, f, ensure_ascii=False, indent=1)
+        if body.get("set_default", True):
+            self._set_default_route(rid)
+        return {"ok": True, "id": rid, "file": os.path.relpath(fp, HERE),
+                "default": self._get_default_route()}
 
     def _import(self, body: dict) -> dict:
         """从 GPX 文本导入路线并落盘。"""
@@ -1285,12 +1416,7 @@ def main():
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--mock-base", default=None,
                     help="自带 mock 的地址（/api/config 的 flow.base 会用它；app.py 启动时传入）")
-    ap.add_argument("--edition", default=None, choices=["lite", "full"],
-                    help="覆盖版本（默认按可执行文件名判定：含 full ⇒ 完整版）")
     ARGS = ap.parse_args()
-    global EDITION
-    if ARGS.edition:
-        EDITION = ARGS.edition
     os.makedirs(STATIC, exist_ok=True)
     os.makedirs(ROUTES_DIR, exist_ok=True)
     srv = ThreadingHTTPServer((ARGS.host, ARGS.port), H)

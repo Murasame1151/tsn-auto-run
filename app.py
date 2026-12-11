@@ -38,12 +38,12 @@ for p in (HERE, TOOLS):
 
 # ---------------------------------------------------------------- 数据目录 / 端口
 def pick_data_dir(explicit=None) -> str:
-    """冻结后返回可写的数据目录（exe 旁边优先，其次 LOCALAPPDATA）。"""
-    if not FROZEN:
-        return TOOLS
+    """返回可写的数据目录（源码运行时为项目目录本身；打包后优先 exe 旁，其次 LOCALAPPDATA）。"""
     if explicit:
         os.makedirs(explicit, exist_ok=True)
         return explicit
+    if not FROZEN:
+        return HERE
     exe_dir = os.path.dirname(os.path.abspath(sys.executable))
     for cand in (os.path.join(exe_dir, "route-studio-data"),
                  os.path.join(os.environ.get("LOCALAPPDATA") or exe_dir, "route_studio")):
@@ -201,6 +201,7 @@ def start_all(*, mock_port=18080, ws_port=8770, data_dir=None, verbose=False):
     import server as S
 
     S.STATIC = os.path.join(resource_dir(), "static")   # 冻结后 __file__ 不可靠，显式指过去
+    S.ROUTES_DIR = routes_dir
 
     mock_srv, mport = bind_server(M.ThreadingHTTPServer, M.H, "127.0.0.1", mock_port)
     mock_base = "http://127.0.0.1:%d" % mport
@@ -352,7 +353,6 @@ def main():
     ap.add_argument("--ws-port", type=int, default=8770)
     ap.add_argument("--data-dir", default=None)
     ap.add_argument("--no-window", action="store_true", help="只起服务，不开窗口")
-    ap.add_argument("--gdfe", action="store_true", help="广财定制版：开「广财阳光跑」精简页（手机尺寸）")
     ap.add_argument("--self-test", action="store_true", help="起服务后自己跑一遍全流程再退出")
     ap.add_argument("--chain", default="v2", choices=["v1", "v2"])
     ap.add_argument("--km", type=float, default=2.0)
@@ -391,10 +391,9 @@ def main():
             pass
         return 0
 
-    wurl = info["ws_base"].rstrip("/") + ("/gdfe" if a.gdfe else "/")
-    wtitle = "广财阳光跑" if a.gdfe else "校园跑 · 路线工作台"
-    wsize = dict(width=470, height=900, min_size=(380, 560)) if a.gdfe else \
-        dict(width=1280, height=860, min_size=(900, 600))
+    wurl = info["ws_base"].rstrip("/") + "/"
+    wtitle = "校园跑 · 路线工作台"
+    wsize = dict(width=1280, height=860, min_size=(900, 600))
     if not open_window(wurl, title=wtitle, auto_close=a.window_seconds, **wsize):
         webbrowser.open(wurl)
         print("（浏览器已打开；关掉本窗口即退出）", flush=True)

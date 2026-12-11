@@ -4,7 +4,13 @@ __pycache__/
 build/
 dist/
 *.log
+*.out
+*.jsonl
+30-logs/
+routes/
 route-studio-data/
-.gdfe_run_creds.json
-.gdfe_run_ios_code
-.gdfe_run_device.json
+.tsn_run_creds.json
+.tsn_run_ios_code
+.tsn_run_device.json
+.tsn_run_custom_devices.json
+.tsn_run_default_device.json

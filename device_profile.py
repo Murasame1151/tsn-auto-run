@@ -156,7 +156,7 @@ def find(brand: Optional[str], model: Optional[str]) -> Optional[Dict[str, Any]]
 def _local_ios_code() -> str:
     """本机 iOS 设备码：首启随机生成并持久化（UUID 形态，大写）。"""
     import os as _os, uuid as _uuid
-    _p = _os.path.join(_os.path.expanduser("~"), ".gdfe_run_ios_code")
+    _p = _os.path.join(_os.path.expanduser("~"), ".tsn_run_ios_code")
     try:
         with open(_p, "r", encoding="utf-8") as _f:
             _c = _f.read().strip()

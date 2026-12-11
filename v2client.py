@@ -3,8 +3,8 @@
 
 为什么单独一个模块
 ------------------
-`replay.py` 走的是**老链路**（`m.boxkj.com` + `/app/**` + `returnCode`）。
-但真机 app 的跑步业务打的是**学校自己的域名**（gdufe ⇒ `http://a.sxstczx.com`），
+老链路（`m.boxkj.com` + `/app/**` + `returnCode`）之外，
+真机 app 的跑步业务打的是**学校自己的云端域名**（`lan_url`，如 `https://a.tsnkj.com/` 或 `http://a.sxstczx.com/`），
 协议完全不同（Bearer + AES-CBC 签名 + AES/RSA 加密参数 + `code/data` 信封）。
 本模块把那条链路**完整实现一遍**，并逐处对齐参考实现
 `TiShiNengSdkPublic` / `tsnRunServer` 的调用姿势（含两种参数编码、multipart 人脸、
@@ -22,7 +22,7 @@
 用法
 ----
   from v2client import V2Client
-  c = V2Client("http://127.0.0.1:18080", school_code="gdufe")
+  c = V2Client("http://127.0.0.1:18080", school_code="mock")
   c.login("20210001", "mock-pass")
   bean = c.setting(1, 113.42, 23.05)
   ...
@@ -57,16 +57,14 @@ import device_profile as DP    # noqa: E402  （设备 / app 身份的唯一出�
 # 新链路的 `sportType` **就是新编号本身**，别再拿「旧→新」表换算一次 —— 见 tracklib
 # 那段注释里 2026-09-24 的踩坑记录（阳光跑被算成晨跑，服务器回「晨跑未开启」）。
 
-# 默认设备档 = **真机 iPhone**（唯一出处见 `device_profile.py`）：真机基线
-# brand=iPhone / model=iPhone 14 Pro Max / system=iOS / version=26.6.1 / appVersion=3.6.814
-# （2026-09-24 只读拉回本人合格记录坐实；旧包写死 Xiaomi/Android/2.0.23 与之完全不符）。
+# 默认设备档（唯一出处见 `device_profile.py`）
 DEFAULT_DEVICE = dict(DP.DEFAULT_DEVICE)
 
-# getExerciseSetting 的默认坐标（广东财经大学三水校区附近，与 server.DEFAULT_CENTER 同源）。
+# getExerciseSetting 的默认坐标（陕西师范大学长安校区附近，与 server.DEFAULT_CENTER 同源）。
 # 登录这一刻手上没有真实定位，但**必须**给个像样的坐标 —— 以前调用方传 None，`str(None)` 就把
 # 字面量 `"None"` 当经纬度发出去，服务器解析不了 ⇒ 「登录」这一步整体 FAIL。
-DEFAULT_LNG = 113.2790
-DEFAULT_LAT = 23.1994
+DEFAULT_LNG = 108.8932
+DEFAULT_LAT = 34.1553
 
 # 取不到真实人脸照时发的占位图（过自家 mock 行；真实学校会判**不通过**，所以日志/界面要说清）。
 FACE_PLACEHOLDER = b"\xff\xd8\xff\xe0route-studio-face"
@@ -116,7 +114,7 @@ class V2Error(RuntimeError):
 
 
 class V2Client:
-    def __init__(self, base: str, school_code: str = "gdufe", token: Optional[str] = None,
+    def __init__(self, base: str, school_code: str = "snnu", token: Optional[str] = None,
                  raw_device_id: str = "route-studio-device", brand: str = None,
                  model: str = None, os_version: str = None,
                  abis: Iterable[str] = None, timeout: float = 20.0,
@@ -296,7 +294,8 @@ class V2Client:
         j = self._req("GET", V2.route_path("getExerciseSetting"), query=enc,
                       headers=self.headers(self.sign(enc, ts), ts))
         if j.get("code") != 0:
-            raise V2Error("getExerciseSetting 失败", j.get("code"), j)
+            _m = str(j.get("msg") or j.get("message") or "").strip()
+            raise V2Error(_m or "getExerciseSetting 失败", j.get("code"), j)
         bean = json.loads(V2.aes_ecb_decrypt(j["data"], V2.session_aes_key(self.token, ts)))
         self.trace.append({"step": "setting", "ok": True, "identify": bean.get("identify")})
         return bean

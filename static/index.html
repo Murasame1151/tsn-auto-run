@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>校园跑 · 路线工作台</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="/static/leaflet.css">
+<script src="/static/leaflet.js"></script>
 <style>
   :root{
     --bg:#0f1115; --panel:#171a21; --panel2:#1e222b; --line:#2a2f3a;
@@ -72,7 +72,6 @@ button:disabled:hover{border-color:var(--line);color:var(--text)}
 /* 「服务器」旁的小标签：点它 = 恢复「跟随所选学校」 */
 .pill.clicky{cursor:pointer}
 .pill.clicky:hover{border-color:var(--accent);color:var(--accent)}
-/* 精简版 / 完整版：没打 data-ui 的两版都显示（lite 隐藏 adv/full；full 显示全部） */
   .qres{margin:-4px 0 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);overflow:hidden}
   .qres[hidden]{display:none}
   .qitem{padding:6px 9px;font-size:12px;color:var(--text);cursor:pointer;border-bottom:1px solid var(--line);
@@ -98,8 +97,6 @@ button:disabled:hover{border-color:var(--line);color:var(--text)}
 .okdot{color:var(--ok)}
 .errdot{color:var(--err)}
 .wizhint{color:var(--muted);font-size:11px;margin-top:6px;line-height:1.5}
-#app.lite [data-ui="adv"], #app.lite [data-ui="full"]{display:none !important}
-#app.full #secDraw{display:none !important}
 /* 有效区域选择弹层（登录后自动弹，必须选一个） */
 #fencePick{position:fixed;inset:0;z-index:960;display:flex;align-items:center;justify-content:center;background:rgba(6,9,14,.62)}
 #fencePick .fpCard{width:min(560px,94vw);max-height:86vh;overflow:auto;background:var(--panel,#12161d);border:1px solid var(--line,#2a3140);border-radius:14px;padding:16px 18px;box-shadow:0 20px 54px rgba(0,0,0,.5)}
@@ -145,10 +142,10 @@ button:disabled:hover{border-color:var(--line);color:var(--text)}
             <option value="v1">v1</option>
           </select>
         </div>
-        <div class="row"><label>省份</label><select id="prov"></select></div>
-        <div class="row"><label>搜校</label><input id="schoolQ" placeholder="全称 / 简称 / code，如 广工、华农、gdut（留空=全部）"></div>
-        <div class="row"><label>学校</label><select id="school"><option value="gdufe">广东财经大学（gdufe）</option></select></div>
-        <div class="row" id="rowManual" style="display:none"><label>手填</label><input id="schoolManual" placeholder="直接填 schoolCode，例如 gdufe"></div>
+        <div class="row"><label>省份</label><select id="prov"><option value="">加载中…</option></select></div>
+        <div class="row"><label>搜校</label><input id="schoolQ" placeholder="全称 / 简称 / code（留空=全部）"></div>
+        <div class="row"><label>学校</label><select id="school"><option value="snnu">陕西师范大学（snnu）</option></select></div>
+        <div class="row" id="rowManual" style="display:none"><label>手填</label><input id="schoolManual" placeholder="直接填 schoolCode，例如 snnu"></div>
         <div class="row"><label>账号</label><input id="uname" autocomplete="username" placeholder="登录账号"></div>
         <div class="row"><label>密码</label><input id="upwd" type="password" autocomplete="current-password" placeholder="登录密码"><button id="pwdEye" class="eyebtn" type="button" title="显示密码" aria-label="显示密码">👁</button></div>
         <div class="row"><label>机型</label><input id="devSearch" type="search" placeholder="搜索机型（品牌 / 型号代码）" autocomplete="off"></div>
@@ -179,7 +176,7 @@ button:disabled:hover{border-color:var(--line);color:var(--text)}
   </div>
 </div>
 
-<div id="app" class="lite locked">
+<div id="app" class="locked">
   <div id="side">
     <header>
       <h1>校园跑 · 路线工作台</h1>
@@ -194,7 +191,7 @@ button:disabled:hover{border-color:var(--line);color:var(--text)}
 
     <div id="pane2">
 
-    <section data-ui="adv">
+    <section>
       <h2>画线</h2>
       <div class="row"><label>搜索地点</label>
         <input id="q" placeholder="回车搜索位置">
@@ -202,26 +199,25 @@ button:disabled:hover{border-color:var(--line);color:var(--text)}
       <div id="qres" class="qres" hidden></div>
       <div class="row"><label>底图</label><select id="tiles"></select><span class="pill" id="tileName">探测中…</span><span class="pill" id="crsBadge">WGS-84</span></div>
       <div class="hint">底图只是显示用，不影响导出的坐标。</div>
-      <div class="hint">极简模式只有高德底图；要更多底图切高级 / 完整模式。</div>
       <div class="btns">
         <button id="mPan">拖地图</button>
-        <button id="mAdd" data-ui="adv">点击加点</button>
+        <button id="mAdd">点击加点</button>
         <button id="mFree">自由手绘</button>
         <button id="mMove">移动整条</button>
-        <button id="bSnap" data-ui="adv">贴合道路</button>
+        <button id="bSnap">贴合道路</button>
       </div>
       <div class="btns" style="margin-top:6px">
         <button id="bUndo">撤销</button>
         <button id="bRedo">重做</button>
-        <button id="bMid" data-ui="adv">插中点</button>
-        <button id="bSmooth" data-ui="adv">平滑去抖</button>
+        <button id="bMid">插中点</button>
+        <button id="bSmooth">平滑去抖</button>
         <button id="bClear">清空</button>
-        <button id="bFit" data-ui="adv">居中</button>
+        <button id="bFit">居中</button>
       </div>
-      <div class="row" style="margin-top:9px" data-ui="adv">
+      <div class="row" style="margin-top:9px">
         <label>微调步长</label><input id="nudge" type="number" step="0.5" min="0.1" value="2.0"><span class="pill">m</span>
       </div>
-      <div class="row" data-ui="adv">
+      <div class="row">
         <label>旋转步长</label><input id="rstep" type="number" step="5" min="0.1" value="15"><span class="pill">°</span>
       </div>
       <div class="btns" style="margin-top:6px">
@@ -235,15 +231,14 @@ button:disabled:hover{border-color:var(--line);color:var(--text)}
         <button id="bConfirm" style="width:100%">确认这条线路（只保留这一条）</button>
       </div>
       <div class="stat"><span>线路状态</span><b id="confirmState">—</b></div>
-      <div class="stat" data-ui="adv"><span>点数</span><b id="nPts">0</b></div>
-      <div class="stat" data-ui="adv"><span>折线长度</span><b id="lenP">0 m</b></div>
-      <div class="stat" data-ui="adv"><span>闭合误差</span><b id="gapP">—</b></div>
-      <div class="stat" data-ui="adv"><span>自交</span><b id="selfP">否</b></div>
-      <div class="stat" data-ui="adv"><span>采点间距</span><b id="spP">—</b></div>
-      <div class="stat" data-ui="adv"><span>中心偏移</span><b id="offP">—</b></div>
-      <div class="stat" data-ui="adv"><span>旋转角</span><b id="rotP">0°</b></div>
-      <div class="hint">「拖地图」按住左键平移地图。画线用「自由手绘」按住拖动（想挪地图按住 Alt 拖）。点「确认这条线路」后，左键点轨迹可选中，直接拖动 / 拖四角改大小 / 按 Q·E 旋转；点空白处取消并问你要不要保存。Ctrl+Z / Ctrl+Y 撤销重做。</div>
-      <div class="hint" data-ui="adv">「拖地图」按住左键平移。「点击加点」点一下加一个点（可拖动 / 右键删除）。「自由手绘」按住拖动。「移动整条」按住轨迹拖，或用方向键微调。选中后出现手柄：拖边 / 拖角改大小，拖 ↻ 或按 Q·E 旋转。Ctrl+Z / Ctrl+Y 撤销重做。</div>
+      <div class="stat"><span>点数</span><b id="nPts">0</b></div>
+      <div class="stat"><span>折线长度</span><b id="lenP">0 m</b></div>
+      <div class="stat"><span>闭合误差</span><b id="gapP">—</b></div>
+      <div class="stat"><span>自交</span><b id="selfP">否</b></div>
+      <div class="stat"><span>采点间距</span><b id="spP">—</b></div>
+      <div class="stat"><span>中心偏移</span><b id="offP">—</b></div>
+      <div class="stat"><span>旋转角</span><b id="rotP">0°</b></div>
+      <div class="hint">「拖地图」按住左键平移。「点击加点」点一下加一个点（可拖动 / 右键删除）。「自由手绘」按住拖动。「移动整条」按住轨迹拖，或用方向键微调。选中后出现手柄：拖边 / 拖角改大小，拖 ↻ 或按 Q·E 旋转。Ctrl+Z / Ctrl+Y 撤销重做。</div>
     </section>
 
     <section id="secFence">
@@ -253,17 +248,7 @@ button:disabled:hover{border-color:var(--line);color:var(--text)}
       <div class="hint" id="fenceList">登录后自动读出学校允许跑的区域，在这里随时切换。</div>
     </section>
 
-    <section id="secDraw">
-      <h2>线路来源</h2>
-      <div class="row"><label>手绘线路</label><input id="useDraw" type="checkbox"><span class="pill" id="drawTag">关</span></div>
-      <div class="btns" id="drawTools" style="margin-top:6px">
-        <button id="bUndoL" disabled>撤销</button>
-        <button id="bClearL" disabled>清空</button>
-        <button id="bConfirmL" class="primary" disabled>确认这条线路</button>
-      </div>
-    </section>
-
-    <section data-ui="adv">
+    <section>
       <h2>路径整理</h2>
       <div class="row"><label>处理模式</label>
         <select id="fitMode">
@@ -278,12 +263,49 @@ button:disabled:hover{border-color:var(--line);color:var(--text)}
     </section>
 
     <section>
+      <h2>参数</h2>
+      <div class="row"><label>性别</label>
+        <select id="sex"><option value="male" selected>男</option><option value="female">女</option></select>
+      </div>
+      <div class="row"><label>目标距离</label><input id="tkm" type="number" step="0.1" value="2"><span class="pill">km</span></div>
+      <div class="row"><label>方向</label>
+        <select id="dir"><option value="cw">顺时针</option><option value="ccw" selected>逆时针</option></select>
+      </div>
+      <div class="row"><label>配速 / km</label>
+        <input id="paceMin" type="number" min="2" max="20" step="1" value="5" style="width:64px"><span class="pill">分</span>
+        <input id="paceSec" type="number" min="0" max="59" step="1" value="30" style="width:64px"><span class="pill">秒</span>
+      </div>
+      <div class="btns" style="margin-bottom:8px">
+        <button id="bRandParam" type="button" style="flex:1">随机（配速 ±30秒 · 距离 +0~0.5km）</button>
+        <button id="bRandReset" type="button" class="ghost" hidden>还原</button>
+      </div>
+      <div class="stat"><span id="strideLbl">步长（性别 + 配速自动）</span><b id="strideP">—</b></div>
+      <div class="row"><label>配速</label><input id="pace" type="number" step="5" value="330"><span class="pill">秒/km</span></div>
+      <div class="row"><label>采样间隔</label><input id="dt" type="number" step="0.5" value="1.0"><span class="pill">秒</span></div>
+      <div class="row"><label>速度抖动</label><input id="jit" type="number" step="0.01" value="0.08"></div>
+      <div class="row"><label>循环方式</label>
+        <select id="loop"><option value="repeat">绕圈 repeat</option><option value="track">跑道连续跑 track</option><option value="pingpong">折返 pingpong</option><option value="once">只走一遍</option></select>
+      </div>
+      <div class="row"><label>每圈横向漂移</label><input id="tlat" type="number" min="0" max="2" step="0.1" value="0.4"><span class="pill">m±</span></div>
+      <div class="row"><label>每圈配速扰动</label><input id="tpp" type="number" min="0" max="10" step="0.5" value="3"><span class="pill">%</span></div>
+      <div class="row"><label>GPS 点抖动</label><input id="cjit" type="number" min="0" max="5" step="0.1" value="0"><span class="pill">m±</span></div>
+      <div class="row"><label>合规设置</label><input id="setjson" placeholder="可选：粘 app 的 RunRoleSetBean JSON（geofence / limitSpeed / totalRange 等）"></div>
+      <div class="row"><label>跑步类型</label>
+        <select id="rtype"><option value="0">自由跑</option><option value="1" selected>阳光跑</option><option value="2">晨跑（早操）</option></select>
+      </div>
+      <div class="row"><label>导出坐标</label>
+        <select id="crs"><option value="gcj02">GCJ-02（高德，app 用）</option><option value="wgs84">WGS-84（原样）</option></select>
+      </div>
+      <div class="hint">循环方式、GPS 抖动、合规设置都是可选的，不明白就保持默认。</div>
+    </section>
+
+    <section>
       <h2>标准跑道</h2>
       <div class="row"><label>道次</label><input id="lane" type="number" min="1" max="8" step="1" value="1"></div>
-      <div class="row" data-ui="adv"><label>直道朝向</label><input id="head" type="number" step="15" value="0"><span class="pill">°</span></div>
-      <div class="row" data-ui="adv"><label>起跑相位</label><input id="phase" type="number" step="10" value="0"><span class="pill">°</span></div>
+      <div class="row"><label>直道朝向</label><input id="head" type="number" step="15" value="0"><span class="pill">°</span></div>
+      <div class="row"><label>起跑相位</label><input id="phase" type="number" step="10" value="0"><span class="pill">°</span></div>
       <div class="hint">每次起跑位置随机。</div>
-      <div class="row" data-ui="adv"><label>采点间距</label><input id="tstep" type="number" step="0.5" value="2.0"><span class="pill">m</span></div>
+      <div class="row"><label>采点间距</label><input id="tstep" type="number" step="0.5" value="2.0"><span class="pill">m</span></div>
       <div class="btns"><button id="bTrack" class="primary" style="width:100%">生成跑道（地图中心）</button></div>
       <div class="hint">生成后可直接拖拽、拖四角改大小，以适配学校操场。</div>
       <div class="stat"><span>单圈长度</span><b id="lapP">—</b></div>
@@ -291,53 +313,20 @@ button:disabled:hover{border-color:var(--line);color:var(--text)}
     </section>
 
     <section>
-      <h2>参数</h2>
-      <div class="row"><label>目标距离</label><input id="tkm" type="number" step="0.1" value="2.0"><span class="pill">km</span></div>
-      <div class="row"><label>方向</label>
-        <select id="dir"><option value="cw">顺时针</option><option value="ccw">逆时针</option></select>
-      </div>
-      <div class="row"><label>性别</label>
-        <select id="sex"><option value="male">男</option><option value="female">女</option></select>
-      </div>
-      <div class="row"><label>配速 / km</label>
-        <input id="paceMin" type="number" min="2" max="20" step="1" value="5" style="width:64px"><span class="pill">分</span>
-        <input id="paceSec" type="number" min="0" max="59" step="1" value="30" style="width:64px"><span class="pill">秒</span>
-      </div>
-      <div class="stat"><span>步长（性别 + 配速自动）</span><b id="strideP">—</b></div>
-      <div class="row" data-ui="adv"><label>配速</label><input id="pace" type="number" step="5" value="330"><span class="pill">秒/km</span></div>
-      <div class="row" data-ui="adv"><label>采样间隔</label><input id="dt" type="number" step="0.5" value="1.0"><span class="pill">秒</span></div>
-      <div class="row" data-ui="full"><label>速度抖动</label><input id="jit" type="number" step="0.01" value="0.08"></div>
-      <div class="row" data-ui="adv"><label>循环方式</label>
-        <select id="loop"><option value="repeat">绕圈 repeat</option><option value="track">跑道连续跑 track</option><option value="pingpong">折返 pingpong</option><option value="once">只走一遍</option></select>
-      </div>
-      <div class="row" data-ui="full"><label>每圈横向漂移</label><input id="tlat" type="number" min="0" max="2" step="0.1" value="0.4"><span class="pill">m±</span></div>
-      <div class="row" data-ui="full"><label>每圈配速扰动</label><input id="tpp" type="number" min="0" max="10" step="0.5" value="3"><span class="pill">%</span></div>
-      <div class="row" data-ui="full"><label>GPS 点抖动</label><input id="cjit" type="number" min="0" max="5" step="0.1" value="0"><span class="pill">m±</span></div>
-      <div class="row" data-ui="full"><label>合规设置</label><input id="setjson" placeholder="可选：粘 app 的 RunRoleSetBean JSON（geofence / limitSpeed / totalRange 等）"></div>
-      <div class="row" data-ui="adv"><label>跑步类型</label>
-        <select id="rtype"><option value="0">自由跑</option><option value="1" selected>阳光跑</option><option value="2">晨跑（早操）</option></select>
-      </div>
-      <div class="row" data-ui="full"><label>导出坐标</label>
-        <select id="crs"><option value="gcj02">GCJ-02（高德，app 用）</option><option value="wgs84">WGS-84（原样）</option></select>
-      </div>
-      <div class="hint" data-ui="adv">循环方式、GPS 抖动、合规设置都是可选的，不明白就保持默认。</div>
-    </section>
-
-    <section data-ui="full">
       <h2>真实感</h2>
       <div class="row"><label>暂停次数</label><input id="pcnt" type="number" min="0" max="10" step="1" value="0"><span class="pill">次</span></div>
-      <div class="row" data-ui="adv"><label>热身</label><input id="warm" type="number" step="5" value="0"><span class="pill">秒</span></div>
-      <div class="row" data-ui="adv"><label>收尾</label><input id="cool" type="number" step="5" value="0"><span class="pill">秒</span></div>
-      <div class="row" data-ui="adv"><label>计时后尾巴</label><input id="stail" type="number" step="1" value="33"><span class="pill">秒</span></div>
-      <div class="row" data-ui="adv"><label>尾巴走速</label><input id="swalk" type="number" step="0.1" value="1.5"><span class="pill">m/s</span></div>
-      <div class="row" data-ui="adv"><label>GPS 断记概率</label><input id="outage" type="number" min="0" max="100" step="5" value="50"><span class="pill">%</span></div>
-      <div class="row" data-ui="adv"><label>中途暂停</label><input id="pause" placeholder="如 0.5:20, 0.8:10（位置:秒）"></div>
-      <div class="row" data-ui="adv"><label>采样抖动</label><input id="dtjit" type="number" step="0.05" value="0"><span class="pill">秒</span></div>
-      <div class="hint" data-ui="full">暂停次数：填几就跑几次，位置和时长随机。</div>
-      <div class="hint" data-ui="adv">这些是让轨迹更像真人的微调，保持默认就行。</div>
+      <div class="row"><label>热身</label><input id="warm" type="number" step="5" value="0"><span class="pill">秒</span></div>
+      <div class="row"><label>收尾</label><input id="cool" type="number" step="5" value="0"><span class="pill">秒</span></div>
+      <div class="row"><label>计时后尾巴</label><input id="stail" type="number" step="1" value="33"><span class="pill">秒</span></div>
+      <div class="row"><label>尾巴走速</label><input id="swalk" type="number" step="0.1" value="1.5"><span class="pill">m/s</span></div>
+      <div class="row"><label>GPS 断记概率</label><input id="outage" type="number" min="0" max="100" step="5" value="50"><span class="pill">%</span></div>
+      <div class="row"><label>中途暂停</label><input id="pause" placeholder="如 0.5:20, 0.8:10（位置:秒）"></div>
+      <div class="row"><label>采样抖动</label><input id="dtjit" type="number" step="0.05" value="0"><span class="pill">秒</span></div>
+      <div class="hint">暂停次数：填几就跑几次，位置和时长随机。</div>
+      <div class="hint">这些是让轨迹更像真人的微调，保持默认就行。</div>
     </section>
 
-    <section data-ui="full">
+    <section>
       <h2>人脸打卡</h2>
       <div class="row"><label>开始人脸</label><input id="fS" type="checkbox"></div>
       <div class="row"><label>结束人脸</label><input id="fE" type="checkbox"></div>
@@ -356,7 +345,7 @@ button:disabled:hover{border-color:var(--line);color:var(--text)}
       <div class="hint">对应 app 的开始 / 结束 / 中途人脸打卡。</div>
     </section>
 
-    <section data-ui="full">
+    <section>
       <h2>设备</h2>
       <div class="hint">上面登录页选的机型会自动填到这里；也可以在这里直接改（以这里为准）。</div>
       <div class="row"><label>品牌</label><input id="brand" value="iPhone"></div>
@@ -366,7 +355,7 @@ button:disabled:hover{border-color:var(--line);color:var(--text)}
       <div class="row"><label>app 版本</label><input id="appv" value="3.6.814"></div>
     </section>
 
-    <section data-ui="adv">
+    <section>
       <h2>生成</h2>
       <button id="bGen" class="primary" style="width:100%">生成轨迹</button>
       <div class="hint">按当前参数把轨迹变成一次上传数据，结果显示在「开跑」栏。</div>
@@ -391,9 +380,9 @@ button:disabled:hover{border-color:var(--line);color:var(--text)}
       <section id="secRun2">
         <h2>开跑</h2>
         <div id="runSummary"></div>
-        <div class="row" data-ui="adv"><label>实时上传</label><input id="rtMode" type="checkbox" checked><span class="pill" id="rtTag">按真实用时跑完再传</span></div>
-        <div class="row" data-ui="full"><label>实时倍速</label><input id="rtSpeed" type="number" min="1" step="1" value="1"><span class="pill">1 = 真速度</span></div>
-        <div class="hint" data-ui="full">倍速把「实时」压缩：10 分钟的计划 ×60 就 10 秒跑完（上传时间仍按计划算）。</div>
+        <div class="row"><label>实时上传</label><input id="rtMode" type="checkbox" checked><span class="pill" id="rtTag">按真实用时跑完再传</span></div>
+        <div class="row"><label>实时倍速</label><input id="rtSpeed" type="number" min="1" step="1" value="1"><span class="pill">1 = 真速度</span></div>
+        <div class="hint">倍速把「实时」压缩：10 分钟的计划 ×60 就 10 秒跑完（上传时间仍按计划算）。</div>
         <button id="bRun" style="width:100%" disabled>开跑（模拟跑步）</button>
         <div id="rtBar" style="display:none">
           <div class="stat"><span id="rtPhase">实时上传中…</span><b id="rtTime">—</b></div>
@@ -408,7 +397,7 @@ button:disabled:hover{border-color:var(--line);color:var(--text)}
       </section>
     </div>
 
-    <section data-ui="full">
+    <section>
       <h2>导出 / 提交</h2>
       <div class="wizhint">服务器地址、账号密码都在登录页。下面可以保存 / 载入路线、导出 GPX 或 JSON、提交到服务器。</div>
       <div class="btns">
@@ -435,35 +424,8 @@ const $ = s => document.querySelector(s);
 const toast = (m, ms=2200) => { const t=$('#toast'); t.textContent=m; t.classList.add('show');
   clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), ms); };
 
-/* ============================ 简单 / 高级模式 ============================ */
-/* 默认「简单模式」：新手只需要 画线 → 生成跑道 → 添加轨迹 → 开跑。
-   高级模式 = 原来的全部能力（路径整理 / 抖动 / 人脸 / 设备 / 链路 / 导出）。 */
-const UI = {
-  /* 两版共用同一份源码：lite 精简版（极简 + 高级合并）/ full 完整版（单开一个 exe）。
-     版本由服务端按可执行文件名判定，经 /api/config 的 edition 下发。 */
-  cur(){ return $('#app').classList.contains('full') ? 'full' : 'lite'; },
-  min(){ return this.cur() === 'lite'; },      /* 精简版 = 原「极简 + 高级」 */
-  simple(){ return this.cur() === 'lite'; },   /* 向后兼容旧「简单模式」 */
-  full(){ return this.cur() === 'full'; },
-  set(m){
-    m = (m === 'full') ? 'full' : 'lite';
-    const app = $('#app');
-    app.classList.toggle('lite', m === 'lite');
-    app.classList.toggle('full', m === 'full');
-    if(m === 'lite' && (mode === 'add' || mode === 'free')) setMode('pan');
-    /* 实时上传默认开（精简版不可改、整行隐藏；完整版可手动改） */
-    if(!UI._rtTouched && $('#rtMode')) $('#rtMode').checked = true;
-    syncRtTag();
-    renderTileSelect();                                      /* 精简版只剩高德两种影像 */
-    updateStrideReadout();
-    updateTrackBtn();                                        /* 「一键生成标准 400 m 跑道」 */
-    refreshTracks();
-    if(m === 'lite' && typeof WIZ !== 'undefined' && WIZ && WIZ.sid) enterMin();
-  },
-  init(ed){
-    this.set(ed === 'full' ? 'full' : 'lite');
-  },
-};
+/* 界面交互状态标志 */
+const UI = {};
 const R = 6371008.8;
 const rad = d => d*Math.PI/180;
 /* 几何内核统一走 geo.js（浏览器 window.GEO / Node require 同一份实现） */
@@ -473,7 +435,7 @@ const fmtLen = m => m>=1000 ? (m/1000).toFixed(2)+' km' : Math.round(m)+' m';
 const isRing = () => GEO.isClosed(pts, 30);
 
 /* ============================ 地图 ============================ */
-const map = L.map('map',{zoomControl:true}).setView([23.1994,113.2790],15);
+const map = L.map('map',{zoomControl:true}).setView([34.1553,108.8932],15);
 
 /* 底图源：本机代理已拆，OSM 官方瓦片在国内常超时，所以按顺序探测、用第一个通的。
    高德系（GCJ-02）实测中位 72 ms，OSM 镜像要 1400~2900 ms ⇒ 默认用高德。
@@ -541,12 +503,10 @@ function tvTileIdx(){
   }catch(e){}
   return 0;                                    /* 默认高德（国内唯一能干活的） */
 }
-/* 探针通过的下标；null = 还没探完（先按全部排）。简单模式只给高德两种影像（GCJ-02）。 */
+/* 探针通过的下标；null = 还没探完（先按全部排）。 */
 let tileOK = null;
 function visibleTileIdx(){
-  const base = (tileOK && tileOK.length) ? tileOK : TILE_SOURCES.map((_,i)=>i);
-  const list = UI.simple() ? base.filter(i=>TILE_SOURCES[i].crs === 'gcj02') : base;
-  return list.length ? list : base;
+  return (tileOK && tileOK.length) ? tileOK : TILE_SOURCES.map((_,i)=>i);
 }
 function renderTileSelect(){
   const list = visibleTileIdx();
@@ -642,7 +602,7 @@ function renderFenceSelect(){
 }
 if($('#fenceRegion')) $('#fenceRegion').onchange = ()=>{
   fenceSel = Math.max(0, +$('#fenceRegion').value || 0);
-  applyFenceSel(); centerOnFence(); updateMinFence();
+  applyFenceSel(); centerOnFence(); updateFenceUI();
   toast('已切换到 ' + (FENCE_NAMES[fenceSel] || ('区域 ' + (fenceSel+1))), 2600);
 };
 /* 从「登录设置」里取围栏（info.geofence）。学校下发的是高德口径 GCJ-02，内部一律 WGS-84，
@@ -659,8 +619,8 @@ function withFence(s){
   return o;
 }
 
-/* ======================= 极简 / 高级 / 完整 三模式支撑 ======================= */
-function updateMinFence(){ renderFenceSelect(); }
+/* ======================= 区域与轨迹辅助 ======================= */
+function updateFenceUI(){ renderFenceSelect(); }
 /* 按名字选底图（必须在当前模式可见的源里），并记住 */
 function pickTileByName(name){
   const i = TILE_SOURCES.findIndex(s=>s.name===name);
@@ -676,36 +636,43 @@ function centerOnFence(){
   try{ map.setView([m.lat, m.lng], 17); }catch(e){}
   return c;
 }
-/* 极简：卫星底图 + 区域中心放一条标准 400 m 跑道（force 或还没有轨迹时才放）*/
-function minAutoTrack(force){
-  try{ pickTileByName('高德 卫星影像'); }catch(e){}
-  const c = FENCE.length ? fenceCenter(FENCE[0]) : fromMap(map.getCenter());
-  const m = toMap(c);
-  try{ map.setView([m.lat, m.lng], 17); }catch(e){}
-  if(!(force || !pts.length || !isRing())) return;
-  const b = $('#bTrack'); if(!b) return;
-  b.click();                                  /* 复用已验证的「生成跑道」：钉在当前中心并自动选中整条 */
-  if(typeof pts !== 'undefined' && pts.length){ setAnchor(); setMode('move'); sel = true; rotAcc = 0; redraw(); }
-  toast('已在区域中心放好 400 m 跑道：直接拖动、拖四角改大小、按 Q/E 转向，然后去「开跑」', 7000);
+function currentMapView(){
+  try{
+    const c = fromMap(map.getCenter());
+    return { lat: +c.lat.toFixed(7), lng: +c.lng.toFixed(7), zoom: map.getZoom() };
+  }catch(e){ return null; }
 }
-/* 切到极简且已登录：卫星图 + 对到区域 + （没轨迹才）放跑道 */
-function enterMin(){
-  try{ pickTileByName('高德 卫星影像'); }catch(e){}
-  centerOnFence();
-  try{ if(!pts.length || !isRing()) minAutoTrack(true); }catch(e){}
-  updateMinFence();
+function focusTrackOnMap(arr, view){
+  try{
+    if(view && isFinite(+view.lat) && isFinite(+view.lng)){
+      const m = toMap({ lat: +view.lat, lng: +view.lng });
+      map.setView([m.lat, m.lng], isFinite(+view.zoom) ? +view.zoom : 17);
+      return;
+    }
+    if(arr && arr.length > 1){
+      const mm = arr.map(p=>{ const m = toMap(p); return [m.lat, m.lng]; });
+      map.fitBounds(L.latLngBounds(mm).pad(0.25), { maxZoom: 18 });
+    }else if(arr && arr.length === 1){
+      const m = toMap(arr[0]);
+      map.setView([m.lat, m.lng], 17);
+    }
+  }catch(e){}
 }
-/* 极简：开跑前把闭环轨迹随机转一下，从环上任意一点起跑（不总是从固定的那一点）。
-   非闭环（端点相距 > 30 m）原样返回，不改动。 */
-function randomizeStart(arr){
-  if(!arr || arr.length < 4) return null;
-  if(hav(arr[0], arr[arr.length-1]) >= 30) return null;   /* 与 isRing 同口径：非闭环不动 */
-  const m = arr.length - 1;                                /* 去掉重复收尾点后的环点数 */
-  const k = 1 + Math.floor(Math.random() * (m - 1));
-  const rot = [];
-  for(let i=0;i<m;i++) rot.push(arr[(k+i)%m]);
-  rot.push({ lat: rot[0].lat, lng: rot[0].lng });
-  return rot;
+async function loadTrackToMap(id, opts){
+  opts = opts || {};
+  if(!id) return false;
+  try{
+    const d = await fetch('/api/routes/load?id=' + encodeURIComponent(id)).then(x=>x.json());
+    if(!d || d.error) return false;
+    const arr = ptsFromRoute(d);
+    if(!arr.length) return false;
+    pts = arr;
+    confirmed = false; confirmDirty = false; confirmedUnsaved = false;
+    setAnchor(); resetSel(); setMode('pan'); redraw();
+    focusTrackOnMap(pts, d.view);
+    if(!opts.quiet) toast('已载入「' + (d.name || id) + '」（' + pts.length + ' 点，已定位到上次保存的位置）', 3200);
+    return true;
+  }catch(e){ return false; }
 }
 /* 蒙层：登录后未选区域前，把 #app 变灰且不可点（“后面内容灰色不可用”）*/
 function _fenceBlock(on){ const app = document.getElementById('app'); if(app) app.classList.toggle('dimmed', !!on); }
@@ -747,7 +714,7 @@ function showFencePick(rings, meta){
     ov.querySelectorAll('.fpItem').forEach(b=> b.onclick = ()=>close(+b.dataset.i));
   });
 }
-/* 登录后（三个模式都走）：自动读账号信息 → 人脸要求 + 有效区域（先蒙住界面，选完才放行）*/
+/* 登录后：自动读账号信息 → 人脸要求 + 有效区域（先蒙住界面，选完才放行）*/
 async function applyAccountInfo(inf){
   inf = inf || {};
   const on1 = v => String(v)==='1' || v===true;
@@ -758,15 +725,31 @@ async function applyAccountInfo(inf){
     if($('#fM')) $('#fM').value = mid.length ? mid.join(',') : (on1(inf.is_mid_face) ? '0.5' : '');
   }catch(e){}
   const rings = fenceFromSetting(inf);
-  if(!rings.length){ updateMinFence(); toast('这次没读到有效区域——请重新登录，或稍后再试', 6000); return; }
+  if(!rings.length){
+    updateFenceUI();
+    await refreshTracks();
+    const sid0 = getDefaultTrack() || trackSel || ($('#trackList') ? $('#trackList').value : '');
+    if(sid0 && await loadTrackToMap(sid0, { quiet: true })){
+      toast('未读到围栏，已自动载入上次保存的轨迹与位置', 5000);
+      return;
+    }
+    toast('这次没读到有效区域——请重新登录，或稍后再试', 6000);
+    return;
+  }
   setFenceAll(rings);
   if(rings.length > 1){
     const i = await showFencePick(rings, { src: inf.geofence_from, recent: (typeof inf.recent_region === 'number' ? inf.recent_region : -1) });
     if(i != null && i >= 0){ fenceSel = i; applyFenceSel(); }
   }
+  try{ pickTileByName('高德 卫星影像'); }catch(e){}
   centerOnFence();
-  updateMinFence();
-  if(UI.min()){ minAutoTrack(true); return; }
+  updateFenceUI();
+  await refreshTracks();
+  const sid1 = getDefaultTrack() || trackSel || ($('#trackList') ? $('#trackList').value : '');
+  if(sid1 && await loadTrackToMap(sid1, { quiet: true })){
+    toast('已选有效区域，并自动载入默认轨迹（上次保存的操场位置）', 4600);
+    return;
+  }
   toast('已选有效区域（见地图黄框）', 4200);
 }
 /* ===================== 「今天能不能跑」：登录后自动检测（只读） ===================== */
@@ -782,9 +765,17 @@ function paintTodayBar(r){
   if(bal.balanceSunRun != null) sub.push('阳光跑剩余 ' + bal.balanceSunRun + '/' + (bal.validitySunRun || '?') + ' 次');
   el.className = 'todaybar ' + (r.canRun ? 'ok' : 'no');
   el.hidden = false;
+  const diag = [];
+  if(!r.canRun && r.school_code) diag.push('school=' + r.school_code);
+  if(!r.canRun && r.set_http != null) diag.push('HTTP ' + r.set_http);
+  if(!r.canRun && r.coords) diag.push('coords=' + r.coords.join(','));
+  if(!r.canRun && r.set_raw) diag.push('raw=' + r.set_raw);
+  el.title = diag.join(' | ');
+  const errTail = (!r.canRun && r.set_http != null && r.reason && !String(r.reason).includes('HTTP'))
+    ? ('（HTTP ' + r.set_http + '）') : '';
   el.innerHTML = '<span class="tb-x" title="重新检测">\u21bb</span>'
     + '<b>' + (r.canRun ? '\u2705 今天还能跑' : '\u26d4 今天跑不了') + '</b>\u3000'
-    + (r.canRun ? ('（' + nm + '已开放）') : (r.reason || ''))
+    + (r.canRun ? ('（' + nm + '已开放）') : ((r.reason || '') + errTail))
     + (sub.length ? '<br><span class="tb-sub">' + sub.join('\u3000\u00b7\u3000') + '</span>' : '');
   const x = el.querySelector('.tb-x'); if(x) x.onclick = ()=>checkToday(true);
 }
@@ -795,6 +786,9 @@ async function checkToday(manual){
                 system: ($('#sys') ? $('#sys').value : undefined),
                 version: ($('#osv') ? $('#osv').value : undefined) };
   const body = { server: 'real', sid: WIZ.sid || '',
+                 chain: WIZ.chain || ($('#chain') ? $('#chain').value : 'v2'),
+                 base: WIZ.base || ($('#base') ? $('#base').value.trim() : ''),
+                 school_code: WIZ.school_code || (typeof schPick === 'function' ? schPick() : ''),
                  run_type: +($('#lgRtype') ? $('#lgRtype').value : ($('#rtype') ? $('#rtype').value : 1)),
                  username: ($('#uname') ? $('#uname').value.trim() : ''),
                  password: ($('#upwd') ? $('#upwd').value : ''),
@@ -814,8 +808,16 @@ async function checkToday(manual){
 async function openHistory(){
   let r;
   try{
-    r = await fetch('/api/gdfe/history',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({ server: 'real', sid: (WIZ && WIZ.sid) || '', status: 1 })}).then(x=>x.json());
+    const dev = { brand: ($('#brand') ? $('#brand').value : undefined),
+                  model: ($('#model') ? $('#model').value : undefined),
+                  system: ($('#sys') ? $('#sys').value : undefined),
+                  version: ($('#osv') ? $('#osv').value : undefined) };
+    r = await fetch('/api/history',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ server: 'real', sid: (WIZ && WIZ.sid) || '',
+        base: (WIZ && WIZ.base) || '',
+        school_code: (WIZ && WIZ.school_code) || (typeof schPick === 'function' ? schPick() : ''),
+        device: dev, app_version: ($('#appv') ? $('#appv').value : undefined),
+        status: 1 })}).then(x=>x.json());
   }catch(e){ return toast('查询失败：' + e.message); }
   if(!r || !r.ok) return toast('查询失败：' + ((r && r.error) || '未知错误'));
   const pad = n => (n < 10 ? '0' : '') + n;
@@ -862,7 +864,7 @@ function restoreAccount(){
   try{ const u = localStorage.getItem('route_studio.lastUser');
     if(u && $('#uname') && !$('#uname').value) $('#uname').value = u; }catch(e){}
 }
-/* 「记住密码」：勾了 = 账号密码存本机（~/.gdfe_run_creds.json，明文仅本机）；取消勾选即删。 */
+/* 「记住密码」：勾了 = 账号密码存本机（~/.tsn_run_creds.json，明文仅本机）；取消勾选即删。 */
 function rememberPwdOn(){ const el = $('#rememberPwd'); return !!(el && el.checked); }
 function syncRemTag(){ const t = $('#remTag'); if(t) t.textContent = rememberPwdOn() ? '已记住' : '未记住'; }
 async function saveCreds(){
@@ -1305,14 +1307,12 @@ function updateConfirmUI(){
 }
 function confirmRoute(){
   if(pts.length < 2) return toast('先画线或先生成跑道，再确认');
-  /* 确认即自动连接首尾：精简版一律补回起点；完整版看「自动连接首尾」勾选 */
-  if((UI.simple() || ($('#autoClose') && $('#autoClose').checked)) && pts.length > 1 && !isRing()){
+  /* 勾选「自动连接首尾」时自动闭合回起点 */
+  if(($('#autoClose') && $('#autoClose').checked) && pts.length > 1 && !isRing()){
     pushHist(); pts = pts.concat([{ lat:pts[0].lat, lng:pts[0].lng }]); redraw();
   }
   confirmed = true; confirmDirty = false; confirmedUnsaved = true; confirmSnapshot = JSON.stringify(pts);
   sel = true; rotAcc = 0;                    /* 确认即选中：左键直接可拖，不用再点「选中整条」 */
-  /* 手绘线路：确认后就不能继续画了（收手绘 + 退出自由手绘模式；整条仍可拖动微调） */
-  if($('#useDraw') && $('#useDraw').checked){ $('#useDraw').checked = false; syncDraw(); }
   if(mode === 'free') setMode('move');
   redraw(); updateConfirmUI();
   toast('已确认这条线路（'+pts.length+' 点 / '+fmtLen(pathLen(pts))+'）：左键点它选中拖动，点空白处会问你要不要保存', 4600);
@@ -1350,7 +1350,8 @@ function defaultTrackName(){
 }
 async function saveTrackNamed(name){
   const r = await fetch('/api/routes/save',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({name, points: pts, params: params()})}).then(x=>x.json());
+    body:JSON.stringify({name, points: pts, params: params(),
+      view: currentMapView(), fence_idx: fenceSel, set_default: true})}).then(x=>x.json());
   if(!r.ok) return null;
   confirmedUnsaved = false;                 /* 存下来了 ⇒ 不再「未保存」 */
   if(r.id) setDefaultTrack(r.id);           /* 刚存的这条就是要跑的那条：顺手设为默认 */
@@ -1375,33 +1376,25 @@ function askSaveConfirmed(){
 $('#bConfirm').onclick = confirmRoute;
 
 /* 标准跑道：按 IAAF 尺寸生成体育场形闭合环 */
-/* 简单模式把三个「专业参数」收起（采点间距 2.0 m / 直道朝向 0°），起跑相位每跑一次随机。
-   这里强制取默认值，是为了「切回简单模式后残留的高级参数不会偷偷生效」。 */
 function simpleLane(){ return Math.max(1, +$('#lane').value||1); }
-function updateTrackBtn(){
-  const b = $('#bTrack'); if(!b) return;
-  b.textContent = UI.simple() ? '一键生成标准 400 m 跑道' : '生成跑道（地图中心）';
-}
 function trackParams(){
-  const s = UI.simple();
   return {
-    headingDeg: s ? 0 : (+$('#head').value||0),
+    headingDeg: (+$('#head').value||0),
     ccw: $('#dir').value==='ccw',
-    spacingM: s ? 2.0 : (+$('#tstep').value||2.0),
-    phaseDeg: s ? Math.round(Math.random()*3600)/10 : (+$('#phase').value||0),
+    spacingM: (+$('#tstep').value||2.0),
+    phaseDeg: (+$('#phase').value||0),
   };
 }
 function updateLapInfo(){
   const lane = Math.max(1, +$('#lane').value||1);
   const lap = GEO.trackLapLength(lane);
   $('#lapP').textContent = lap.toFixed(2)+' m';
-  const tkm = +$('#tkm').value||0;
+  const tkm = (typeof effTargetKm === 'function') ? effTargetKm() : (+$('#tkm').value||0);
   $('#lapN').textContent = tkm>0 ? GEO.trackLapCount(lane, tkm*1000).toFixed(2)+' 圈' : '—';
 }
 $('#lane').oninput = updateLapInfo;
-$('#tkm').oninput = updateLapInfo;
+$('#tkm').oninput = ()=>{ if(typeof clearRandParam === 'function') clearRandParam(true); updateLapInfo(); if(typeof renderRunSummary === 'function') renderRunSummary(); };
 $('#bTrack').onclick = ()=>{
-  if($('#useDraw') && $('#useDraw').checked){ $('#useDraw').checked = false; syncDraw(); }   /* 一键生成跑道 = 关掉手绘 */
   dropConfirmedForNew();                   /* 开新的一条：先把上一条已确认的清掉并提醒 */
   const c = fromMap(map.getCenter());      /* 地图取点：GCJ 底图要转回 WGS-84 */
   const lane = simpleLane(), tp = trackParams();
@@ -1416,35 +1409,13 @@ $('#bTrack').onclick = ()=>{
   toast('已生成第 '+lane+' 道 · 单圈 '+GEO.trackLapLength(lane).toFixed(1)+' m · '+pts.length+' 点 → 已选中整条：拖橙色 ↻ 手柄旋转，或按住轨迹整条拖动对齐');
 };
 
-/* ============================ 手绘线路（精简版：勾选后才可画） ============================ */
-function syncDraw(){
-  const on = !!($('#useDraw') && $('#useDraw').checked);
-  const t = $('#drawTools'); if(t) t.hidden = false;                       /* 工具常显 */
-  ['#bUndoL','#bClearL','#bConfirmL'].forEach(s=>{ const b=$(s); if(b) b.disabled = !on; });   /* 未勾选 = 灰色禁用 */
-  const tag = $('#drawTag'); if(tag) tag.textContent = on ? '开' : '关';
-}
-syncDraw();
-if($('#useDraw')) $('#useDraw').onchange = ()=>{
-  if($('#useDraw').checked){
-    clearRoute();                 /* 勾选后自动清空面板上已有的线路 */
-    setMode('free');
-    toast('手绘线路已开：在地图上按住左键拖动即可画线（想挪地图按住 Alt 拖）', 4200);
-  }else{
-    setMode('pan');
-  }
-  syncDraw();
-};
-if($('#bUndoL')) $('#bUndoL').onclick = ()=>undoStep();
-if($('#bClearL')) $('#bClearL').onclick = ()=>clearRoute();
-if($('#bConfirmL')) $('#bConfirmL').onclick = ()=>confirmRoute();
-
 /* ============================ 「方向」（顺 / 逆时针） ============================ */
 /* 让闭环轨迹的走向跟随侧栏选择：不符就翻转点序（首尾仍闭合）。非闭环不动。 */
 function ringSig(a){ let s = 0; for(let i=0;i<a.length-1;i++){ s += (a[i+1].lng-a[i].lng) * (a[i+1].lat+a[i].lat); } return s; }
 function ensureDir(a){
   if(!a || a.length < 4) return a;
   if(hav(a[0], a[a.length-1]) >= 30) return a;                      /* 与 isRing 同口径：非闭环不动 */
-  const wantCw = (($('#dir') && $('#dir').value) || 'cw') !== 'ccw';
+  const wantCw = (($('#dir') && $('#dir').value) || 'ccw') !== 'ccw';
   if((ringSig(a) > 0) === wantCw) return a;
   const m = a.length - 1, rev = [];
   for(let i=0;i<m;i++) rev.push(a[m-1-i]);
@@ -1548,7 +1519,7 @@ async function qSearch(){
   const hits=await geocode(q);
   if(!hits.length){
     qHide();
-    toast('没搜到「'+q.slice(0,20)+'」：换个写法（如「广东财经大学」），或直接点地图 / 用「标准跑道」生成', 5000);
+    toast('没搜到「'+q.slice(0,20)+'」：换个写法（如「某某大学田径场」），或直接点地图 / 用「标准跑道」生成', 5000);
     return;
   }
   if(!qres) return;
@@ -1573,8 +1544,7 @@ $('#q').addEventListener('input', qHide);             /* 改字就收起上一�
 document.addEventListener('click', e=>{ if(qres && !qres.hidden && !qres.contains(e.target) && e.target.id!=='q') qHide(); });
 
 /* ============================ 步长（性别 + 配速 → 真人模型） ============================ */
-/* 与 tracklib.stride_for_speed 同一条模型：stride = clamp(0.6 + 0.14·v, 0.55, 1.55) × 性别系数。
-   简单模式每次生成还会在 ±5% 内随机（「随机模式」，不是每步都取同一个均匀值），所以读数写模型中心值。 */
+/* 与 tracklib.stride_for_speed 同一条模型：stride = clamp(0.6 + 0.14·v, 0.55, 1.55) × 性别系数。 */
 const STRIDE_BASE_M = 0.6, STRIDE_SLOPE_S = 0.14, STRIDE_MIN_M = 0.55, STRIDE_MAX_M = 1.55;
 const STRIDE_SEX_FACTOR = { male: 1.0, female: 0.94 };
 function strideModel(paceS, sex){
@@ -1583,32 +1553,87 @@ function strideModel(paceS, sex){
   return Math.min(STRIDE_MAX_M, Math.max(STRIDE_MIN_M, (STRIDE_BASE_M + STRIDE_SLOPE_S * v) * f));
 }
 function simplePace(){ return Math.max(0, (+$('#paceMin').value||0)*60 + (+$('#paceSec').value||0)); }
+const RAND_PARAM = { active: false, km: null, pace: null };
+function basePaceSec(){ return Math.round(+$('#pace').value || 0) || simplePace(); }
+function effTargetKm(){ return (RAND_PARAM.active && RAND_PARAM.km > 0) ? RAND_PARAM.km : (+$('#tkm').value || 0); }
+function effPaceSec(){ return (RAND_PARAM.active && RAND_PARAM.pace > 0) ? RAND_PARAM.pace : basePaceSec(); }
+function fmtPaceShort(s){
+  s = Math.max(0, Math.round(s || 0));
+  const m = Math.floor(s / 60), r = s % 60;
+  return m + "'" + (r < 10 ? '0' : '') + r + '"';
+}
+function clearRandParam(quiet){
+  const was = RAND_PARAM.active;
+  RAND_PARAM.active = false; RAND_PARAM.km = null; RAND_PARAM.pace = null;
+  if($('#bRandReset')) $('#bRandReset').hidden = true;
+  if($('#bRandParam')) $('#bRandParam').classList.remove('on');
+  if(was){
+    updateStrideReadout();
+    updateLapInfo();
+    if(typeof renderRunSummary === 'function') renderRunSummary();
+    if(!quiet) toast('已还原为上方填写的参数', 2200);
+  }
+}
+function rollRandParam(){
+  const bKm = +$('#tkm').value || 0;
+  const bPace = basePaceSec();
+  if(!(bKm > 0)) return toast('请先填写有效的目标距离');
+  if(!(bPace > 0)) return toast('请先填写有效的配速');
+  const dSec = Math.floor(Math.random() * 61) - 30;            /* [-30, +30] 秒 */
+  const dKm  = Math.random() * 0.5;                           /* [+0, +0.5] km */
+  RAND_PARAM.pace = Math.max(120, Math.round(bPace + dSec));
+  RAND_PARAM.km   = +(bKm + dKm).toFixed(2);
+  RAND_PARAM.active = true;
+  if($('#bRandReset')) $('#bRandReset').hidden = false;
+  if($('#bRandParam')) $('#bRandParam').classList.add('on');
+  updateStrideReadout();
+  updateLapInfo();
+  if(typeof renderRunSummary === 'function') renderRunSummary();
+  toast('已随机：' + RAND_PARAM.km.toFixed(2) + ' km · ' + fmtPaceShort(RAND_PARAM.pace) + '/km（开跑将按此执行）', 3200);
+}
 /* 「分:秒」与「秒/km」是同一个量：谁动就同步另一个，避免两个模式读数打架 */
 function syncPaceFromSimple(){
+  clearRandParam(true);
   const s = simplePace();
   if(s > 0){ const el = $('#pace'); if(el) el.value = Math.round(s); }
   updateStrideReadout();
 }
 function syncSimpleFromPace(){
+  clearRandParam(true);
   const s = Math.round(+$('#pace').value || 0);
   if(s > 0){ $('#paceMin').value = Math.floor(s/60); $('#paceSec').value = s%60; }
   updateStrideReadout();
 }
 function updateStrideReadout(){
   const el = $('#strideP'); if(!el) return;
-  const pace = UI.simple() ? simplePace() : Math.round(+$('#pace').value || 0);
+  const lbl = $('#strideLbl');
+  const pace = effPaceSec();
   const st = strideModel(pace, $('#sex') ? $('#sex').value : 'male');
   const v = (pace > 0) ? 1000.0/pace : 0;
-  el.textContent = (pace > 0)
-    ? st.toFixed(2)+' m · 步频 '+Math.round(v/st*60)+' 步/分'
-    : '—';
+  const baseTxt = (pace > 0) ? (st.toFixed(2)+' m · 步频 '+Math.round(v/st*60)+' 步/分') : '—';
+  if(RAND_PARAM.active){
+    if(lbl) lbl.textContent = '随机生效';
+    el.textContent = RAND_PARAM.km.toFixed(2) + ' km · ' + fmtPaceShort(RAND_PARAM.pace) + '/km · ' + baseTxt;
+  }else{
+    if(lbl) lbl.textContent = '步长（性别 + 配速自动）';
+    el.textContent = baseTxt;
+  }
 }
 $('#paceMin').oninput = syncPaceFromSimple;
 $('#paceSec').oninput = syncPaceFromSimple;
-$('#sex').onchange = updateStrideReadout;
+$('#sex').onchange = ()=>{
+  const isF = $('#sex').value === 'female';
+  if($('#tkm')) $('#tkm').value = isF ? '1.6' : '2';
+  clearRandParam(true);
+  updateStrideReadout();
+  updateLapInfo();
+  if(typeof renderRunSummary === 'function') renderRunSummary();
+};
 $('#pace').oninput = ()=>{ syncSimpleFromPace(); updateLapInfo(); };
+if($('#bRandParam')) $('#bRandParam').onclick = rollRandParam;
+if($('#bRandReset')) $('#bRandReset').onclick = ()=>clearRandParam(false);
 
-/* ============================ 简单模式：轨迹列表 / 添加轨迹 / 开跑 ============================ */
+/* ============================ 轨迹列表 / 添加轨迹 / 开跑 ============================ */
 let trackSel = '';
 const DEF_TRACK_KEY = 'route_studio.defaultTrack';
 function getDefaultTrack(){ try{ return localStorage.getItem(DEF_TRACK_KEY) || ''; }catch(e){ return ''; } }
@@ -1620,14 +1645,19 @@ function updateDefTrackLabel(items){
 }
 async function refreshTracks(){
   const sel = $('#trackList'); if(!sel) return;
-  let items = [];
-  try{ items = (await fetch('/api/routes').then(x=>x.json())).routes || []; }catch(e){}
+  let items = [], srvDef = '';
+  try{
+    const res = await fetch('/api/routes').then(x=>x.json());
+    items = res.routes || [];
+    srvDef = res.default || '';
+  }catch(e){}
+  if(srvDef) setDefaultTrack(srvDef);       /* 服务端磁盘默认同步到本机（换端口/重开不丢） */
   const keep = sel.value || trackSel;
   sel.innerHTML = items.length
     ? items.map(r=>`<option value="${r.id}">${r.name}（${r.points} 点）</option>`).join('')
     : '<option value="">（还没有轨迹）</option>';
   /* 优先级：当前选中的 > 「设为默认」那条 > 最新一条（服务端按 saved_at 倒序返回） */
-  const def = getDefaultTrack();
+  const def = srvDef || getDefaultTrack();
   sel.value = items.some(r=>r.id===keep) ? keep
             : (items.some(r=>r.id===def) ? def : (items.length ? items[0].id : ''));
   updateDefTrackLabel(items);
@@ -1646,16 +1676,21 @@ function onTrackPick(){
     b.title = gated ? ('今天不能跑：' + (RUN_GATE.reason || '')) : '';
   }
 }
-$('#trackList').onchange = onTrackPick;
+$('#trackList').onchange = ()=>{ onTrackPick(); if(trackSel) loadTrackToMap(trackSel, { quiet: false }); };
 $('#bAddTrack').onclick = askSaveTrack;    /* 保存当前轨迹（弹框可改名字，默认 轨迹-YYYYMMDD-HHMM） */
-$('#bSetDefault').onclick = ()=>{
+$('#bSetDefault').onclick = async ()=>{
   const id = $('#trackList').value || '';
   if(!id) return toast('先选一条轨迹');
   setDefaultTrack(id);
+  try{
+    await fetch('/api/routes/default',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ id })});
+  }catch(e){}
   const o = $('#trackList').selectedOptions && $('#trackList').selectedOptions[0];
   const nm = o ? o.textContent : id;
   const el = $('#defTrack'); if(el) el.textContent = nm;
-  toast('已设为默认轨迹：'+nm+'（下次打开默认选它）');
+  await loadTrackToMap(id, { quiet: true });
+  toast('已设为默认轨迹：'+nm+'（下次打开自动定位到该操场位置）');
 };
 /* ============================ 实时上传（长任务轮询） ============================ */
 /* 勾上「实时上传」＝按计划的真实用时跑一遍：人脸打卡在它该出现的那一刻发、跑到点才上传
@@ -1768,7 +1803,7 @@ $('#bRun').onclick = async ()=>{
   let _runPill = '';                    /* 收尾时 checkLoop() 会改状态条，这里留一份「最终说法」 */
   if(!trackSel) return toast('先从列表里选一条轨迹');
   if(!WIZ.sid){ toast('先完成「登录」'); wizGoto(1); return; }
-  /* 实时上传（简单模式默认勾上）：按计划的真实用时跑一遍。长任务 → 服务端回 job id，这里轮询。 */
+  /* 实时上传：按计划的真实用时跑一遍。长任务 → 服务端回 job id，这里轮询。 */
   const rt = !!($('#rtMode') && $('#rtMode').checked);
   const rtSpeed = rt ? Math.max(1, Math.round(+($('#rtSpeed') ? $('#rtSpeed').value : 1) || 1)) : 1;
   $('#bRun').disabled = true;
@@ -1778,7 +1813,6 @@ $('#bRun').onclick = async ()=>{
     if(d.error) throw new Error('轨迹读不到');
     pushHist();
     pts = ensureDir(ptsFromRoute(d));     /* 「方向」对开跑也生效（闭环才动） */
-    if(UI.min()){ const rp = randomizeStart(pts); if(rp){ pts = rp; toast('本次从轨迹的随机一点起跑', 2600); } }   /* 极简默认每次开跑换一个起点 */
     confirmed = false; confirmDirty = false; confirmedUnsaved = false;   /* 开跑载入的是已保存的，确认态归零 */
     setAnchor(); setMode('move'); sel = true; rotAcc = 0; redraw();
     if(pts.length > 1){ const mm = pts.map(p=>{ const m=toMap(p); return [m.lat,m.lng]; });
@@ -1787,6 +1821,7 @@ $('#bRun').onclick = async ()=>{
     const body = { sid: WIZ.sid,
                    chain: WIZ.chain || (($('#chain') && $('#chain').value) || 'v1'),
                    base: WIZ.base || (($('#base') && $('#base').value.trim()) || ''),
+                   school_code: WIZ.school_code || (typeof schPick === 'function' ? schPick() : ''),
                    params: params(), faces: true, realtime: rt, speed: rtSpeed,
                    device: params().device, app_version: params().app_version,
                    face_image_b64: (WIZ.faceB64 || undefined),
@@ -1830,7 +1865,7 @@ $('#bRun').onclick = async ()=>{
    登录只登录 + 拉设置（不生成、不上传、不写记录），拿到的 session 交给操作界面里的「开跑」复用
    （服务端：/api/stage/login → sid → /api/stage/run）。
    进了操作界面之后：画线/线路（#pane2）与开跑（#pane3）**同屏**都看得见 —— 登录不再和它们挤在一个界面里。 */
-const WIZ = { step: 1, sid: '', chain: '', identify: '', base: '', baseAuto: '', baseAutoSrc: '', login: null };
+const WIZ = { step: 1, sid: '', chain: '', identify: '', base: '', school_code: '', baseAuto: '', baseAutoSrc: '', login: null };
 /* 人脸照：上传本人**已注册**的那张脸（开跑时拿它打卡）。留空 ⇒ 先试服务器已注册底片，
    再不行才发占位图（真实学校会判不通过）。选完把 base64 存进 WIZ.faceB64，随开跑请求发。 */
 function syncFaceHint(){
@@ -1898,7 +1933,6 @@ function faceScanNow(){
   if(r.s && $('#fS')) $('#fS').checked = true;
   if(r.e && $('#fE')) $('#fE').checked = true;
   if(r.m && $('#fM') && !$('#fM').value && (r.mid || []).length) $('#fM').value = r.mid.join(',');
-  try{ UI.set('adv'); }catch(e){}                              /* 人脸打卡栏在高级模式里 */
   try{ if($('#camWrap') && $('#camWrap').scrollIntoView) $('#camWrap').scrollIntoView({ block: 'center' }); }catch(e){}
   camOpen();
 }
@@ -1941,10 +1975,13 @@ function renderSteps(box, r){
 function renderRunSummary(){
   const el = $('#runSummary'); if(!el) return;
   const o = $('#trackList') ? $('#trackList').selectedOptions[0] : null;
-  const tkm = $('#tkm') ? $('#tkm').value : '—';
+  const tkm = effTargetKm();
+  const pace = effPaceSec();
   const rtype = $('#rtype') && $('#rtype').selectedOptions[0] ? $('#rtype').selectedOptions[0].textContent : '—';
+  const tag = RAND_PARAM.active ? '（随机）' : '';
   el.innerHTML = '<div class="stat"><span>选中的轨迹</span><b>'+(o ? o.textContent : '（还没选）')+'</b></div>'
-    + '<div class="stat"><span>目标距离</span><b>'+tkm+' km</b></div>'
+    + '<div class="stat"><span>目标距离</span><b>'+(tkm > 0 ? tkm.toFixed(2) : '—')+' km'+tag+'</b></div>'
+    + '<div class="stat"><span>配速</span><b>'+(pace > 0 ? fmtPaceShort(pace)+'/km' : '—')+tag+'</b></div>'
     + '<div class="stat"><span>跑步类型</span><b>'+rtype+'</b></div>'
     + '<div class="stat"><span>登录（第一步）</span><b>'+(WIZ.sid ? ('已登录 · '+WIZ.chain) : '未登录')+'</b></div>'
     + '<div class="stat"><span>上传方式</span><b>'+rtLabel()+'</b></div>';
@@ -2039,7 +2076,7 @@ function followSrvSchool(quiet){
 }
 if($('#srvTag')) $('#srvTag').onclick = ()=>{ syncSrv(true); toast('「服务器」已恢复跟随所选学校', 3200); };
 
-/* 实时上传：标签字 + 「手动拨过就不再跟模式走」（简单模式默认勾上） */
+/* 实时上传：标签字 */
 function syncRtTag(){
   const c = $('#rtMode'), t = $('#rtTag'); if(!t) return;
   t.textContent = (c && c.checked) ? '按真实用时跑完再传' : '立刻上传';
@@ -2057,10 +2094,9 @@ if($('#rtMode')) $('#rtMode').onchange = ()=>{ UI._rtTouched = true; syncRtTag()
    要填目录里没有的 code 就选最后那档「✏️ 手动填写 schoolCode…」，旁边会露出输入框。
    （2026-09-24 之前用的是 `input + datalist`：弹层每个选项占两行，一次只看得到 3 所学校，用户以为里面就 3 所。） */
 const SCHOOLS = { list: [], byCode: {} };
-const DEFAULT_SCHOOL = 'gdufe';    // 目录还没加载出来时用的 schoolCode（老行为）
+const DEFAULT_SCHOOL = 'snnu';     // 默认学校：陕西师范大学
 /* 目录（m.boxkj.com）里有的条目**名字是对方打码的**：`gdut` 显示成「广东某某大学」，
-   本地包内快照里留着真名 ⇒ 这里按 code 覆盖显示名。顺带把**常用简称**配上，
-   让「搜校」框打「广工 / 华农 / 广外 / 深大」也能搜到（用户 2026-09-24 要求）。 */
+   本地包内快照里留着真名 ⇒ 这里按 code 覆盖显示名，并补充部分高校常用简称供搜校过滤。 */
 const SCHOOL_FIX = {
   "dgut": { aka: ["东莞理工", "莞工"] },
   "csxy": { aka: ["东莞理工城市学院", "城院"] },
@@ -2264,6 +2300,10 @@ async function loadSchools(pid){
       + ' · ' + rows.length + ' 所'
       + (r.note ? ('（'+r.note+'）') : '');
   }catch(e){
+    const sel = $('#prov');
+    if(sel && !sel.value) sel.innerHTML = '<option value="">加载失败（请通过 python app.py 打开）</option>';
+    if(location.protocol === 'file:') toast('请运行 python app.py 启动工作台，不要直接双击 index.html', 6000);
+    else toast('省份/学校目录读取失败：' + (e && e.message ? e.message : e), 5000);
     const hint = $('#schoolHint'), src = $('#schoolSrc');
     if(hint) hint.textContent = '目录读取失败（不影响登录，直接手填 schoolCode 即可）';
     if(src) src.textContent = '';
@@ -2279,7 +2319,7 @@ if($('#base')) $('#base').oninput = srvTag;              /* 自己改「服务�
 const _syncRtype = (v)=>{ ['#lgRtype','#rtype'].forEach(sel=>{ const el=$(sel); if(el) el.value = String(v); }); };
 if($('#lgRtype')) $('#lgRtype').onchange = ()=>_syncRtype($('#lgRtype').value);
 if($('#rtype')) $('#rtype').onchange = ()=>_syncRtype($('#rtype').value);
-/* ---- 登录页「机型」下拉：目录（服务端 /api/gdfe/devices）+ 选定后固定 + 设默认 ---- */
+/* ---- 登录页「机型」下拉：目录（服务端 /api/devices）+ 选定后固定 + 设默认 ---- */
 let DEV_CAT_ALL = [], DEV_STATE = { saved:null, dflt:null, defSaved:false };
 function syncDevice(){
   const o = $('#dev') && $('#dev').selectedOptions[0];
@@ -2324,7 +2364,7 @@ function syncDefaultBox(defSaved, defId){
 }
 async function loadDevices(){
   try{
-    const dv = await fetch('/api/gdfe/devices').then(x=>x.json());
+    const dv = await fetch('/api/devices').then(x=>x.json());
     if(dv && dv.ok) fillDevices(dv.catalog, dv.selected, dv.default, dv.default_saved);
   }catch(e){}
 }
@@ -2334,15 +2374,15 @@ if($('#dev')) $('#dev').onchange = ()=>{
   const o = $('#dev').selectedOptions[0]; if(!o) return;
   const dv = { brand:o.dataset.brand, model:o.dataset.model, system:o.dataset.system, version:o.dataset.version };
   DEV_STATE.saved = dv;
-  fetch('/api/gdfe/device',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dv)}).catch(()=>{});
+  fetch('/api/device',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dv)}).catch(()=>{});
 };
 if($('#setDefault')) $('#setDefault').onchange = async ()=>{
   const on = $('#setDefault').checked;
   const o = $('#dev') && $('#dev').selectedOptions[0];
   const dv = { brand:o?o.dataset.brand:'', model:o?o.dataset.model:'', system:o?o.dataset.system:'', version:o?o.dataset.version:'', set_default:on };
   try{
-    await fetch('/api/gdfe/device',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dv)}).then(x=>x.json());
-    const d2 = await fetch('/api/gdfe/devices').then(x=>x.json());
+    await fetch('/api/device',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dv)}).then(x=>x.json());
+    const d2 = await fetch('/api/devices').then(x=>x.json());
     if(d2 && d2.ok) fillDevices(d2.catalog, d2.selected, d2.default, d2.default_saved);
     toast(on ? '已设为默认机型' : '已取消默认机型');
   }catch(e){ toast('保存默认机型失败：'+e); }
@@ -2379,16 +2419,16 @@ if($('#devAdd')) $('#devAdd').onclick = async ()=>{
         system = (($('#dSystem')||{}).value||'').trim() || 'Android', version = (($('#dVer')||{}).value||'').trim();
   if(!brand || !model) return toast('品牌和型号代码都要填');
   try{
-    await fetch('/api/gdfe/device',{method:'POST',headers:{'Content-Type':'application/json'},
+    await fetch('/api/device',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({ brand:brand, model:model, system:system, version:version })});
-    const d2 = await fetch('/api/gdfe/devices').then(x=>x.json());
+    const d2 = await fetch('/api/devices').then(x=>x.json());
     if(d2 && d2.ok) fillDevices(d2.catalog, { brand:brand, model:model, system:system, version:version }, d2.default, d2.default_saved);
     if($('#devAddMsg')) $('#devAddMsg').textContent = '已添加并选中：' + brand + ' ' + model;
     toast('已添加并选中');
   }catch(e){ if($('#devAddMsg')) $('#devAddMsg').textContent = '添加失败：' + e; }
 };
 
-loadSchools(11);
+loadSchools(1);
 
 /* 第一步：登录（只登录 + 拉设置） */
 if($('#bLogin')) $('#bLogin').onclick = async ()=>{
@@ -2407,7 +2447,7 @@ if($('#bLogin')) $('#bLogin').onclick = async ()=>{
       body:JSON.stringify(body)}).then(x=>x.json());
     renderSteps($('#loginSteps'), r);
     if(r.ok){
-      WIZ.sid = r.sid || ''; WIZ.login = r; WIZ.chain = body.chain; WIZ.base = r.base || body.base;
+      WIZ.sid = r.sid || ''; WIZ.login = r; WIZ.chain = body.chain; WIZ.base = r.base || body.base; WIZ.school_code = body.school_code || '';
       const inf = r.info || {};
       WIZ.identify = inf.identify || '';
       const who = (inf.school_name ? inf.school_name + ' / ' : '') + (inf.username || body.username);
@@ -2464,7 +2504,7 @@ if($('#bLogin')) $('#bLogin').onclick = async ()=>{
 /* 退出登录：清掉 session，回到登录页（地图那边的画线/结果不动，免得误丢） */
 if($('#bHist')) $('#bHist').onclick = ()=>openHistory();
 if($('#bLogout')) $('#bLogout').onclick = ()=>{
-  WIZ.sid = ''; WIZ.login = null; WIZ.identify = '';
+  WIZ.sid = ''; WIZ.login = null; WIZ.identify = ''; WIZ.school_code = '';
   RUN_GATE.canRun = null; RUN_GATE.reason = ''; RUN_GATE.last = null;
   { const tb = $('#todayBar'); if(tb){ tb.hidden = true; tb.className = 'todaybar'; } }
   if(typeof onTrackPick === 'function') onTrackPick();
@@ -2490,18 +2530,15 @@ function settingFromUI(){
   if(!raw) return null;
   try{ return JSON.parse(raw); }catch(e){ return null; }        /* 填错就当没填，不挡生成 */
 }
-/* 简单模式：闭合环线自动用「跑道连续跑」，免得一圈一圈复读（高级模式按你选的那个来） */
 function effLoop(){
-  const v = $('#loop') ? $('#loop').value : 'repeat';
-  if(v === 'repeat' && UI.simple() && isRing()) return 'track';
-  return v;
+  return $('#loop') ? $('#loop').value : 'repeat';
 }
 function params(){
   const fm = $('#fM').value.split(/[,，\s]+/).filter(Boolean).map(Number).filter(x=>!isNaN(x));
   const p = {
     points: pts.map(p=>[p.lng,p.lat]),
-    target_km: +$('#tkm').value,
-    pace_s_per_km: UI.simple() ? simplePace() : +$('#pace').value,
+    target_km: effTargetKm(),
+    pace_s_per_km: effPaceSec(),
     sample_interval_s: +$('#dt').value, speed_jitter: +$('#jit').value,
     interval_jitter_s: +$('#dtjit').value,
     warmup_s: +$('#warm').value, cooldown_s: +$('#cool').value,
@@ -2511,7 +2548,7 @@ function params(){
     mid_pauses: midPauses(),
     pause_count: +($('#pcnt').value || 0),
     sex: $('#sex') ? $('#sex').value : 'male',
-    stride_jitter: UI.simple() ? 0.05 : 0.0,      /* 简单模式默认「随机」而不是均匀定值 */
+    stride_jitter: 0.05,
     loop_mode: effLoop(), run_type: +$('#rtype').value, crs: $('#crs').value,
     track_lateral_m: +($('#tlat') ? $('#tlat').value : 0.4),
     track_pace_pct: +($('#tpp') ? $('#tpp').value : 3) / 100,
@@ -2522,11 +2559,6 @@ function params(){
     start_face: $('#fS').checked, end_face: $('#fE').checked, middle_faces: fm,
     app_version: $('#appv').value,
   };
-  if(UI.min()){   /* 极简：断点 / 水平偏移 / 偶尔跳点 自动加上 */
-    p.gps_outage_p = 0.5;
-    p.track_lateral_m = 0.4;
-    p.coord_jitter_deg = 0.8 / 111320.0;
-  }
   return p;
 }
 $('#bGen').onclick = async ()=>{
@@ -2642,9 +2674,14 @@ $('#bSave').onclick = async ()=>{
   const name = prompt('路线名', 'route-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,''));
   if(!name) return;
   const r = await fetch('/api/routes/save',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({name, points: pts, params: params()})}).then(x=>x.json());
-  if(r.ok) confirmedUnsaved = false;         /* 存下来了 ⇒ 不再「未保存」 */
-  toast(r.ok? ('已保存 '+r.id) : '保存失败');
+    body:JSON.stringify({name, points: pts, params: params(),
+      view: currentMapView(), fence_idx: fenceSel, set_default: true})}).then(x=>x.json());
+  if(r.ok){
+    confirmedUnsaved = false;         /* 存下来了 ⇒ 不再「未保存」 */
+    if(r.id) setDefaultTrack(r.id);
+    await refreshTracks();
+  }
+  toast(r.ok? ('已保存 '+r.id+'（含当前操场位置）') : '保存失败');
 };
 $('#bLoad').onclick = async ()=>{
   const r = await fetch('/api/routes').then(x=>x.json());
@@ -2655,6 +2692,7 @@ $('#bLoad').onclick = async ()=>{
   if(d.error) return toast('没有这条');
   dropConfirmedForNew();                 /* 载入 = 开新的一条 */
   pts = ptsFromRoute(d); setAnchor(); redraw();
+  focusTrackOnMap(pts, d.view);
   if(d.params) applyParams(d.params); toast('已载入 '+d.name);
 };
 function applyParams(p){
@@ -2730,15 +2768,13 @@ if($('#chain')){ $('#chain').onchange=()=>{ UI._chainTouched = true; _syncChain(
 
 /* ============================ 初始化 ============================ */
 (async ()=>{
-  let _edition = 'lite';
   try{
     const cfg = await fetch('/api/config').then(x=>x.json());
-    _edition = (cfg.edition === 'full') ? 'full' : 'lite';
     if(cfg.center){ map.setView([cfg.center.lat,cfg.center.lng],15); }
     const d = cfg.defaults||{};
     $('#tkm').value=d.target_km; $('#pace').value=d.pace_s_per_km; $('#dt').value=d.sample_interval_s;
     $('#jit').value=d.speed_jitter; $('#loop').value=d.loop_mode;
-    _syncRtype(d.run_type||1);   /* 服务端给的默认「跑步类型」两个入口一起设：别让高级栏残留 2（晨跑）偷偷生效 */
+    _syncRtype(d.run_type||1);
     if(d.device){ $('#brand').value=d.device.brand; $('#model').value=d.device.model;
       if($('#sys') && d.device.system) $('#sys').value=d.device.system;
       $('#osv').value=d.device.version; }
@@ -2747,14 +2783,14 @@ if($('#chain')){ $('#chain').onchange=()=>{ UI._chainTouched = true; _syncChain(
     if(d.track_pace_pct!=null && $('#tpp')) $('#tpp').value=+(d.track_pace_pct*100).toFixed(1);
   }catch(e){ /* 离线也能画 */ }
   await loadDevices();           /* 登录页「机型」下拉：读服务端目录 + 上次选定/默认 */
-  UI.init(_edition);             /* 按 exe 名定「精简版 / 完整版」 */
+  syncRtTag();
   redraw();
-  setMode(UI.simple() ? 'pan' : 'add');   /* 打开就能按住左键拖地图（简单模式原来落「自由手绘」，左键被画线吃掉） */
+  setMode('pan');                /* 打开就能按住左键拖地图 */
   updateLapInfo();
   syncSimpleFromPace();          /* 分:秒 ↔ 秒/km 两侧同步 + 步长读数 */
   updateStrideReadout();
   refreshTracks();
-  initTiles();          /* 必须等 pts 等变量声明完再跑：useTiles() 里要碰 pts */
+  initTiles();                   /* 必须等 pts 等变量声明完再跑：useTiles() 里要碰 pts */
 
   /* 两屏：默认落在「登录页」（#app 是 locked 的） */
   syncSrv();
