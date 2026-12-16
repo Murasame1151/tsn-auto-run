@@ -38,6 +38,13 @@ PROJ = os.path.dirname(TOOLS)
 STATIC = os.path.join(HERE, "static")
 ROUTES_DIR = os.environ.get("ROUTE_STUDIO_ROUTES") or os.path.join(HERE, "routes")
 
+# 版本（edition）：精简版 / 完整版**共用同一份源码**，靠可执行文件名区分 —— 名字里带 "full" 就是完整版。
+# 开发 / 自测可用 --edition 覆盖。前端按 /api/config 的 edition 决定显示哪些控件。
+def _detect_edition() -> str:
+    name = os.path.basename(sys.executable or (sys.argv[0] if sys.argv else "") or "").lower()
+    return "full" if "full" in name else "lite"
+
+EDITION = _detect_edition()
 sys.path.insert(0, HERE)
 sys.path.insert(0, TOOLS)
 
@@ -642,6 +649,7 @@ class H(BaseHTTPRequestHandler):
             return self._file(os.path.join(STATIC, name), ctype)
         if p == "/api/config":
             return self._json({
+                "edition": EDITION,
                 "center": DEFAULT_CENTER,
                 "flow": {
                     "chain": "v2",
@@ -678,7 +686,7 @@ class H(BaseHTTPRequestHandler):
                                       "saved_at": int(d.get("saved_at") or 0)})
                     except Exception:
                         continue
-            # 最新在前：前端「选择轨迹」优先选默认轨迹，否则取最新一条
+            # 最新在前：前端「选择轨迹」默认取第一条（简单模式没有下拉，默认就是最新那条）
             items.sort(key=lambda x: (x["saved_at"], x["id"]), reverse=True)
             return self._json({"routes": items, "default": self._get_default_route()})
         if p == "/api/routes/load":
@@ -1198,7 +1206,7 @@ class H(BaseHTTPRequestHandler):
         """**第三步：开跑**。开跑时刻 → 生成 → 人脸 → 上传 → 读回 → 汇总。
 
         带 `sid`（第一步登录过）就复用 token / identify / setting，不重复登录。
-        `realtime=true`（默认）＝**按计划的真实用时跑一遍**：人脸到点发、跑到
+        `realtime=true`（简单模式默认）＝**按计划的真实用时跑一遍**：人脸到点发、跑到
         计划结束时刻才上传。这种长任务不能占着 HTTP 请求，所以立刻回一个 `job`，
         前端轮询 `/api/stage/run/status?id=…` 看回执与已跑位置；`/api/stage/run/cancel` 中止
         （`mode=stop` = 停在当前这一刻并按**已跑的那一段**上传，`mode=abort`/缺省 = 什么都不传）。
@@ -1416,7 +1424,12 @@ def main():
     ap.add_argument("--verbose", action="store_true")
     ap.add_argument("--mock-base", default=None,
                     help="自带 mock 的地址（/api/config 的 flow.base 会用它；app.py 启动时传入）")
+    ap.add_argument("--edition", default=None, choices=["lite", "full"],
+                    help="覆盖版本（默认按可执行文件名判定：含 full ⇒ 完整版）")
     ARGS = ap.parse_args()
+    global EDITION
+    if ARGS.edition:
+        EDITION = ARGS.edition
     os.makedirs(STATIC, exist_ok=True)
     os.makedirs(ROUTES_DIR, exist_ok=True)
     srv = ThreadingHTTPServer((ARGS.host, ARGS.port), H)

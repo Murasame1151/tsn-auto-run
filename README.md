@@ -28,16 +28,18 @@
 ## 运行
 ```bash
 pip install -r requirements.txt
-python app.py              # 启动本地 mock + 工作台 + 桌面窗口
-python app.py --no-window  # 仅启动本地服务（无桌面环境 / 手动用浏览器打开）
-python app.py --self-test  # 启动本地 mock 自动跑通全流程自测后退出
+python app.py                     # 启动本地 mock + 工作台 + 桌面窗口
+python app.py --no-window         # 仅启动本地服务（无桌面环境 / 手动用浏览器打开）
+python app.py --self-test         # 启动本地 mock 自动跑通全流程自测后退出
+python server.py --edition full   # 源码方式以完整版启动工作台
 ```
 
 ## 打包（Windows 单文件）
 ```powershell
 pip install pyinstaller
+$env:TSN_EXE_NAME="tsn-auto-lite"     # 如需完整版改为 tsn-auto-full
 pyinstaller --noconfirm --clean route_studio.spec
-# 产物：dist/tsn-auto.exe（onefile，无控制台，已内置 static/ 静态资源）
+# 产物：dist/tsn-auto-lite.exe（onefile，无控制台，已内置 static/ 静态资源）
 ```
 
 ## 依赖
@@ -77,14 +79,6 @@ static/schools.json   全国高校目录快照
 - **账号密码不在代码中**：仅在登录时由用户输入；勾选「记住密码」后以明文保存在当前用户目录下的 `~/.tsn_run_creds.json`（仅本机可读，取消勾选即可删除）。
 - **机型与设备码本地持久化**：选定机型与自定义机型保存在 `~/.tsn_run_device*.json`，iOS 设备码首启随机生成并保存在 `~/.tsn_run_ios_code`（一账号固定一机）。
 - **默认本地监听**：工作台与内置 mock 仅监听 `127.0.0.1`，不对外暴露端口。
+
 ## License
 MIT
-
-## 致谢与来源声明
-
-本项目基于开源项目 [blackpineapple114514/tsn-auto-run](https://github.com/blackpineapple114514/tsn-auto-run)（MIT License）进行二次开发与通用化改造，在此向原作者及各位贡献者致以诚挚感谢！
-
-同时感谢以下开源项目提供的底层支持：
-- [Leaflet](https://leafletjs.com/)（地图展示与交互）
-- [pywebview](https://pywebview.flowrl.com/)（桌面端窗口容器）
-- [PyCryptodome](https://www.pycryptodome.org/)（加解密支持）
